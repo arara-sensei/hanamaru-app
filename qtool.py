@@ -21,8 +21,8 @@ import json, sys, secrets, datetime, re, collections
 
 KINDS = {"mc", "num", "order"}
 SUBJ = ["数学", "国語", "理科", "社会", "英語"]
-TARGET = 10  # 1単元・1難易度あたりの目標問題数（基礎・標準・応用で各10＝1単元30問）
-EXAM_TARGET = {2: 30, 3: 30}  # 受験対策は教科ごとに 標準30・応用30
+TARGET = 20  # 1単元・1難易度あたりの目標問題数（基礎・標準・応用で各20＝1単元60問）
+EXAM_TARGET = {2: 100, 3: 100}  # 受験対策は教科ごとに 標準100・応用100
 
 
 def load(p):
@@ -146,7 +146,8 @@ def count(p):
 
 
 # ===== 単語帳（words.json） =====
-# {"decks": {"<デッキ名>": {"lang": "en"|"kobun", "g": 学年(0=共通), "target": 目標数}}, "words": [...]}
+# {"decks": {"<デッキ名>": {"s": 教科, "lang": "en"|"kobun"|"kanji"|"ja", "g": 学年(0=共通), "target": 目標数, "q1"/"q2": 出題文の型（任意）}}, "words": [...]}
+# 漢字の書きは wx（まぎらわしい誤字3つ）を付けると、漢字を答える4択の誤答に使う
 # 1語: id(8桁16進・固定), deck, w(見出し語), m(意味：中学生向けの代表的な意味を1〜2つ、「、」区切り),
 #      pos(品詞：名・動・形・副・前・接・代・助・熟 など), ex(例文・任意), exj(例文の訳・任意), d(追加日), rv(見直し日・任意)
 LV = {1: "基礎", 2: "標準", 3: "応用"}
@@ -159,7 +160,8 @@ def wcheck(x, decks):
     if e: return e
     if x["deck"] not in decks: e.append(f"デッキが一覧にない: {x['deck']}")
     if not re.fullmatch(r"[0-9a-f]{8}", x["id"]): e.append("id の形式")
-    if len(x["m"]) > 40: e.append("意味が長すぎる（40字まで）")
+    if len(x["m"]) > 60: e.append("意味が長すぎる（60字まで）")
+    if "wx" in x and not (isinstance(x["wx"], list) and len(x["wx"]) == 3 and x["w"] not in x["wx"]): e.append("wx は正解と違う3つ")
     return e
 
 

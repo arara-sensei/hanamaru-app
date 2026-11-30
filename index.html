@@ -273,14 +273,17 @@ const lvChips = (opts) => `<div class="lvs" role="group" aria-label="難易度">
 const bindLv = () => app.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { rec.lv = +b.dataset.lv; save(); render(); });
 /* 単語帳 → 4択の問題に変換（記録・はなまる復習は問題と同じしくみ） */
 const VQ = {};
+const FRONT = { en: "英語", kobun: "古語", kanji: "漢字", ja: "語句" };
+const Q1 = { en: "「{w}」の意味は？", kobun: "古語の「{w}」の意味は？", kanji: "「{w}」の読みは？", ja: "「{w}」の説明として正しいものは？" };
+const Q2 = { en: "「{m}」を表す英語は？", kobun: "「{m}」を表す古語は？", kanji: "「{m}」を漢字で書くと？", ja: "「{m}」にあてはまるものは？" };
 function vq(x, dir) {
-  const dk = W.decks[x.deck], en = dk.lang === "en", same = W.words.filter(y => y.deck === x.deck && y.id !== x.id);
+  const dk = W.decks[x.deck], same = W.words.filter(y => y.deck === x.deck && y.id !== x.id);
   const pool = shuffle(same.filter(y => y.pos === x.pos)).concat(shuffle(same.filter(y => y.pos !== x.pos)));
-  const key = dir === "j2e" ? "w" : "m", w = [];
+  const key = dir === "j2e" ? "w" : "m", own = dir === "j2e" ? x.wx : x.mx, w = own ? own.slice(0, 3) : [];
   for (const y of pool) { if (w.length === 3) break; if (y[key] !== x[key] && !w.includes(y[key])) w.push(y[key]); }
-  return { id: "v_" + x.id, s: en ? "英語" : "国語", g: dk.g, u: x.deck, lv: 1, t: "mc", voc: x,
-    q: dir === "j2e" ? `「${x.m}」を表す${en ? "英語" : "古語"}は？` : `${en ? "" : "古語の"}「${x.w}」の意味は？`,
-    a: x[key], w, e: x.ex ? `${x.w}：${x.m}。例）${x.ex}（${x.exj || ""}）` : `${x.w}：${x.m}` };
+  const tpl = (dir === "j2e" ? dk.q2 || Q2[dk.lang] : dk.q1 || Q1[dk.lang]).replace("{w}", x.w).replace("{m}", x.m);
+  return { id: "v_" + x.id, s: dk.s || "英語", g: dk.g, u: x.deck, lv: 1, t: "mc", voc: x, q: tpl,
+    a: x[key], w, e: x.ex ? `${x.w}：${x.m}。例）${x.ex}${x.exj ? "（" + x.exj + "）" : ""}` : `${x.w}：${x.m}` };
 }
 function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 const byId = {};
@@ -379,7 +382,7 @@ function home() {
         : `<p>まちがえた問題は、1日後・3日後・7日後にもう一度出てくるよ。いまは今日の復習はありません。</p>`}</div>
     <div class="card"><h3>今日の1問</h3><p>${esc(tq.s)}／${esc(gl(tq.s, tq.g))}${tq.g ? "・" + esc(tq.u) : ""}</p>
       <p style="color:var(--ink);font-weight:700">${esc(Array.isArray(tq.q) ? "" : tq.q)}</p><div class="act"><button class="pill soft" id="todayBtn">解いてみる</button></div></div>
-    <div class="card"><h3>暗記（英単語・古文単語）</h3><p>カードでおぼえて、4択でたしかめよう。発音も聞けるよ。</p>
+    <div class="card"><h3>暗記カード</h3><p>英単語・古文単語・漢字・公式・理科と社会の用語。カードでおぼえて、4択でたしかめよう。</p>
       <div class="act"><button class="pill soft" data-go="vocab">単語帳を開く</button></div></div>
     <div class="card"><h3>高校受験対策演習</h3><p>5教科ミックスの10問。中1〜中3がまざった、入試レベルの問題だよ。</p>
       <div class="act"><button class="pill soft" data-go="exam">受験対策を始める</button></div></div>
@@ -530,28 +533,29 @@ function review() {
 function vocab() {
   if (!W) { app.innerHTML = '<div class="wrap sec"><p>単語帳を読みこみ中…</p></div>'; return; }
   const decks = Object.entries(W.decks);
-  app.innerHTML = `<section class="hero"><div class="wrap"><div class="txt"><span class="badge">暗記</span>
-    <h1><span>受験に出る単語を、</span><span>毎日コツコツ。</span></h1>
-    <p>カードでおぼえて、4択でたしかめよう。まちがえた単語は「はなまる復習」に出てくるよ。</p></div></div></section>
-    <div class="wrap"><ul class="units" style="padding-bottom:20px">${decks.map(([k, v]) => {
+  const one = ([k, v]) => {
       const ws = W.words.filter(x => x.deck === k), done = ws.filter(x => { const a = rec.ans["v_" + x.id]; return a && a.lv >= 3; }).length;
-      return `<li><button class="deck" data-deck="${esc(k)}"><span class="nm">${esc(k)}<small>おぼえた ${done} / ${ws.length}語（目標 ${v.target}語）</small></span><span class="meter"><i style="width:${ws.length ? done / ws.length * 100 : 0}%;background:var(--yel)"></i></span></button></li>`;
-    }).join("")}</ul></div>`;
+      return `<li><button class="deck" data-deck="${esc(k)}"><span class="nm">${esc(k)}<small>おぼえた ${done} / ${ws.length}${v.lang === "en" || v.lang === "kobun" ? "語" : "こ"}</small></span><span class="meter"><i style="width:${ws.length ? done / ws.length * 100 : 0}%;background:var(--yel)"></i></span></button></li>`;
+  };
+  app.innerHTML = `<section class="hero"><div class="wrap"><div class="txt"><span class="badge">暗記</span>
+    <h1><span>覚えるものは、</span><span>カードで毎日コツコツ。</span></h1>
+    <p>英単語・古文単語・漢字・公式・用語。カードでおぼえて、4択でたしかめよう。まちがえたものは「はなまる復習」に出てくるよ。</p></div></div></section>
+    <div class="wrap" style="padding-bottom:20px">${SUBJ.map(sj => { const ds = decks.filter(([, v]) => (v.s || "英語") === sj); return ds.length ? `<div class="subhead" style="margin-top:18px"><span class="dot" style="background:var(--${sj})"></span><h2 style="margin:0;font-size:20px">${sj}</h2></div><ul class="units">${ds.map(one).join("")}</ul>` : ""; }).join("")}</div>`;
   app.querySelectorAll("[data-deck]").forEach(b => b.onclick = () => go("deck", { k: b.dataset.deck }));
 }
 function deck() {
-  const k = st.k, dk = W.decks[k], en = dk.lang === "en", ws = W.words.filter(x => x.deck === k);
+  const k = st.k, dk = W.decks[k], fr = FRONT[dk.lang], ws = W.words.filter(x => x.deck === k);
   const list = dir => pick(ws.map(x => vq(x, dir)), 20);
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><h1>${esc(k)}</h1><div class="grow"></div><button class="pill soft" data-go="vocab">← もどる</button></div>
-    <p style="color:var(--ink2);margin-top:0">${ws.length}語。まだ覚えていない単語から順に出ます。</p>
+    <p style="color:var(--ink2);margin-top:0">${ws.length}こ。まだ覚えていないものから順に出ます。</p>
     <div class="cards">
-      <div class="card"><h3>カードでおぼえる</h3><p>表に${en ? "英語" : "古語"}、めくると意味。「おぼえた」「まだ」で仕分けよう。</p><div class="act"><button class="pill yel" id="cB" style="min-height:48px;font-size:16px">20枚はじめる</button></div></div>
-      <div class="card"><h3>4択テスト</h3><p>意味を答える／${en ? "英語" : "古語"}を答える、の2通り。</p><div class="act"><button class="pill soft" id="t1">意味を答える</button><button class="pill soft" id="t2">${en ? "英語" : "古語"}を答える</button></div></div>
+      <div class="card"><h3>カードでおぼえる</h3><p>${dk.flip ? "表に読み、めくると漢字。頭の中で書いてからめくろう。" : `表に${fr}、めくると${dk.lang === "kanji" ? "読み" : "意味"}。`}「おぼえた」「まだ」で仕分けよう。</p><div class="act"><button class="pill yel" id="cB" style="min-height:48px;font-size:16px">20枚はじめる</button></div></div>
+      <div class="card"><h3>4択テスト</h3><p>${dk.lang === "kanji" ? "読み" : "意味"}を答える／${fr}を答える、の2通り。</p><div class="act"><button class="pill soft" id="t1">${dk.lang === "kanji" ? "読み" : "意味"}を答える</button><button class="pill soft" id="t2">${fr}を答える</button></div></div>
     </div></div>`;
-  $("#cB").onclick = () => go("cards", { k, list: pick(ws.map(x => vq(x, "e2j")), 20), i: 0, flip: false, ok: 0 });
+  $("#cB").onclick = () => go("cards", { k, list: pick(ws.map(x => vq(x, dk.flip ? "j2e" : "e2j")), 20), i: 0, flip: false, ok: 0 });
   $("#t1").onclick = () => go("quiz", { list: list("e2j"), title: k + "（意味）", from: "vocab" });
-  $("#t2").onclick = () => go("quiz", { list: list("j2e"), title: k + `（${en ? "英語" : "古語"}）`, from: "vocab" });
+  $("#t2").onclick = () => go("quiz", { list: list("j2e"), title: k + `（${fr}）`, from: "vocab" });
 }
 function cards() {
   const n = st.list.length;
@@ -563,13 +567,13 @@ function cards() {
     $("#bk").onclick = () => go("deck", { k: st.k });
     return;
   }
-  const q = st.list[st.i], x = q.voc, en = W.decks[x.deck].lang === "en";
+  const q = st.list[st.i], x = q.voc, dk = W.decks[x.deck], en = dk.lang === "en", fw = dk.flip ? x.m : x.w, bw = dk.flip ? x.w : x.m;
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><h1 style="font-size:21px">${esc(st.k)}</h1><div class="grow"></div><button class="pill soft" id="quit">やめる</button></div>
     <div class="prog"><i style="width:${st.i / n * 100}%"></i></div>
-    <div class="flash"><span class="pos">${esc(x.pos)}</span><div class="w">${esc(x.w)}</div>
+    <div class="flash"><span class="pos">${esc(x.pos)}</span><div class="w" style="${fw.length > 8 ? "font-size:clamp(24px,6vw,34px)" : ""}">${esc(fw)}</div>
       ${en ? `<button class="say" id="say">🔊 発音</button>` : ""}
-      ${st.flip ? `<div class="m">${esc(x.m)}</div>${x.ex ? `<div class="ex">${esc(x.ex)}<br>${esc(x.exj || "")}</div>` : ""}` : ""}</div>
+      ${st.flip ? `<div class="m" style="${bw.length > 16 ? "font-size:18px;line-height:1.6" : ""}">${esc(bw)}</div>${x.ex ? `<div class="ex">${esc(x.ex)}<br>${esc(x.exj || "")}</div>` : ""}` : ""}</div>
     <div class="row" style="justify-content:center">${st.flip ? `<button class="pill yel" id="ok" style="min-height:52px;font-size:16px">おぼえた</button><button class="pill line" id="ng">まだ</button>` : `<button class="pill yel" id="fl" style="min-height:52px;font-size:16px;min-width:200px">めくる</button>`}</div>
     <p class="note" style="text-align:center">${st.i + 1} / ${n}枚</p></div>`;
   $("#quit").onclick = () => go("deck", { k: st.k });
