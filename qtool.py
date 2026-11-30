@@ -3,11 +3,14 @@
 
   python3 qtool.py validate questions.json [前の版.json]   … 形式チェック（前の版を渡すと id の消失・変更もチェック）
   python3 qtool.py merge questions.json batch.json         … 新しい問題を結合（id・追加日は自動）
-  python3 qtool.py count questions.json                    … 単元ごとの問題数と不足
+  python3 qtool.py count questions.json                    … 単元×難易度ごとの問題数と不足
+  python3 qtool.py wvalidate words.json                    … 単語帳の形式チェック
+  python3 qtool.py wmerge words.json wbatch.json           … 単語を結合（id・追加日は自動）
+  python3 qtool.py wcount words.json                       … 単語帳ごとの数と不足
 
 1問の形式（t で種類を分ける）
   共通: id(8桁16進・固定), s(教科), g(学年1〜3／社会は分野1地理・2歴史・3公民／0は受験対策),
-        u(単元), t, q(問題文), e(解説), d(追加日), src(根拠・任意), p(読解の本文・任意), rv(見直し日・任意)
+        u(単元), lv(難易度 1基礎・2標準・3応用), t, q(問題文), e(解説), d(追加日), src(根拠・任意), p(読解の本文・任意), rv(見直し日・任意)
   t="mc"    4択      a(正解), w([誤答3])
   t="num"   数値入力 a(正解の表記), alt([ほかに正解とする表記]・任意), unit(答えの単位・任意)
   t="order" 並べ替え a([正しい順の語句])、sep(つなぎ文字 英語は" " 日本語は"")、w は使わない
@@ -18,7 +21,8 @@ import json, sys, secrets, datetime, re, collections
 
 KINDS = {"mc", "num", "order"}
 SUBJ = ["数学", "国語", "理科", "社会", "英語"]
-TARGET = 20  # 1単元あたりの目標問題数（受験対策は教科ごとに40）
+TARGET = 10  # 1単元・1難易度あたりの目標問題数（基礎・標準・応用で各10＝1単元30問）
+EXAM_TARGET = {2: 30, 3: 30}  # 受験対策は教科ごとに 標準30・応用30
 
 
 def load(p):
@@ -36,12 +40,13 @@ def dump(d, p):
 
 def check_q(q, units):
     e = []
-    for k in ("id", "s", "g", "u", "t", "q", "e", "a"):
+    for k in ("id", "s", "g", "u", "lv", "t", "q", "e", "a"):
         if k not in q or q[k] in ("", None):
             e.append(f"{k} がない")
     if e:
         return e
     if not re.fullmatch(r"[0-9a-f]{8}", q["id"]): e.append("id の形式")
+    if q["lv"] not in (1, 2, 3): e.append("lv は 1・2・3")
     if q["s"] not in SUBJ: e.append("教科名")
     if q["g"] == 0:
         if q["u"] != "受験対策": e.append("g=0 は u='受験対策'")
@@ -121,19 +126,84 @@ def merge(p, b):
 
 def count(p):
     d = load(p)
-    c = collections.Counter((q["s"], q["g"], q["u"]) for q in d["questions"])
-    short = []
+    c = collections.Counter((q["s"], q["g"], q["u"], q["lv"]) for q in d["questions"])
+    short, need = [], 0
     for s in SUBJ:
         for g, us in d["units"][s].items():
             for u in us:
-                n = c[(s, int(g), u)]
-                if n < TARGET: short.append((n, s, g, u))
-        n = c[(s, 0, "受験対策")]
-        if n < 40: short.append((n, s, "0", "受験対策"))
+                for lv in (1, 2, 3):
+                    n = c[(s, int(g), u, lv)]
+                    if n < TARGET: short.append((n, s, g, u, lv)); need += TARGET - n
+        for lv, tg in EXAM_TARGET.items():
+            n = c[(s, 0, "受験対策", lv)]
+            if n < tg: short.append((n, s, "0", "受験対策", lv)); need += tg - n
     kinds = collections.Counter(q["t"] for q in d["questions"])
-    print("形式:", dict(kinds), "／ 目標に足りない単元:", len(short))
-    for n, s, g, u in sorted(short)[:200]:
-        print(f"  {n:3d}問 {s} {g} {u}")
+    lvs = collections.Counter(q["lv"] for q in d["questions"])
+    print("形式:", dict(kinds), "／難易度:", {LV[k]: v for k, v in sorted(lvs.items())}, f"／図つき: {sum(1 for q in d['questions'] if q.get('fig'))}")
+    print(f"目標に足りない 単元×難易度: {len(short)} か所（あと {need}問）")
+    for n, s, g, u, lv in sorted(short)[:300]:
+        print(f"  {n:3d}問 {s} {g} {u} {LV[lv]}")
+
+
+# ===== 単語帳（words.json） =====
+# {"decks": {"<デッキ名>": {"lang": "en"|"kobun", "g": 学年(0=共通), "target": 目標数}}, "words": [...]}
+# 1語: id(8桁16進・固定), deck, w(見出し語), m(意味：中学生向けの代表的な意味を1〜2つ、「、」区切り),
+#      pos(品詞：名・動・形・副・前・接・代・助・熟 など), ex(例文・任意), exj(例文の訳・任意), d(追加日), rv(見直し日・任意)
+LV = {1: "基礎", 2: "標準", 3: "応用"}
+
+
+def wcheck(x, decks):
+    e = []
+    for k in ("id", "deck", "w", "m", "pos"):
+        if not x.get(k): e.append(f"{k} がない")
+    if e: return e
+    if x["deck"] not in decks: e.append(f"デッキが一覧にない: {x['deck']}")
+    if not re.fullmatch(r"[0-9a-f]{8}", x["id"]): e.append("id の形式")
+    if len(x["m"]) > 40: e.append("意味が長すぎる（40字まで）")
+    return e
+
+
+def wvalidate(p):
+    d = load(p); errs = []
+    ids = collections.Counter(x.get("id") for x in d["words"])
+    errs += [f"id 重複 {i}" for i, n in ids.items() if n > 1]
+    keys = collections.Counter((x["deck"], x["w"], x.get("pos")) for x in d["words"])
+    errs += [f"見出し語の重複 {k}" for k, n in keys.items() if n > 1]
+    for x in d["words"]:
+        errs += [f"{x.get('id')} {m}" for m in wcheck(x, d["decks"])]
+    for x in errs: print("NG", x)
+    print("OK" if not errs else f"{len(errs)} 件のエラー", f"（{len(d['words'])}語）")
+    return not errs
+
+
+def wmerge(p, b):
+    d = load(p); batch = load(b); batch = batch["words"] if isinstance(batch, dict) else batch
+    ids = {x["id"] for x in d["words"]}; keys = {(x["deck"], x["w"], x.get("pos")) for x in d["words"]}
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
+    add = rej = 0
+    for x in batch:
+        x = dict(x); x["id"] = "x"
+        while x["id"] == "x" or x["id"] in ids: x["id"] = secrets.token_hex(4)
+        x.setdefault("d", today)
+        er = wcheck(x, d["decks"])
+        if (x.get("deck"), x.get("w"), x.get("pos")) in keys: er.append("既存と重複")
+        if er:
+            rej += 1; print("REJECT", x.get("deck"), x.get("w"), "／".join(er)); continue
+        ids.add(x["id"]); keys.add((x["deck"], x["w"], x.get("pos"))); d["words"].append(x); add += 1
+    wdump(d, p); print(f"追加 {add}語・REJECT {rej}語 → 合計 {len(d['words'])}語"); wcount(p)
+
+
+def wdump(d, p):
+    head = {k: v for k, v in d.items() if k != "words"}
+    s = json.dumps(head, ensure_ascii=False, indent=1)[:-2]
+    s += ',\n "words": [\n' + ",\n".join(json.dumps(x, ensure_ascii=False) for x in d["words"]) + "\n ]\n}\n"
+    open(p, "w", encoding="utf-8").write(s)
+
+
+def wcount(p):
+    d = load(p); c = collections.Counter(x["deck"] for x in d["words"])
+    for k, v in d["decks"].items():
+        print(f"  {c[k]:4d} / {v['target']}語 {k}")
 
 
 if __name__ == "__main__":
@@ -144,3 +214,9 @@ if __name__ == "__main__":
         merge(sys.argv[2], sys.argv[3])
     if cmd == "count":
         count(sys.argv[2])
+    if cmd == "wvalidate":
+        sys.exit(0 if wvalidate(sys.argv[2]) else 1)
+    if cmd == "wmerge":
+        wmerge(sys.argv[2], sys.argv[3])
+    if cmd == "wcount":
+        wcount(sys.argv[2])
