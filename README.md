@@ -2,8 +2,9 @@
 
 中学生が無料で使う学習アプリ。苦手な単元が見えたところで、オンライン家庭教師「はなまる先生」の無料ZOOM相談・公式LINEにつなぐ。
 
-- いまの公開先：Claude アーティファクト https://claude.ai/artifact/6RgkWHCqRJb53P8kFT3jZ2 （slug 2bf00a67-5176-4f1a-930c-cae44e5cf619、sample 能力＝AI質問を宣言済み）
-- 本公開の予定：GitHub Pages（リポジトリ arara-sensei/hanamaru-app。ユーザーが作成したら push する。AI質問はそこでは動かないので自動で隠れる）
+- 本番（生徒に配るURL）：https://arara-sensei.github.io/hanamaru-app/ （GitHub リポジトリ arara-sensei/hanamaru-app の main を GitHub Pages で公開。push のたびに GitHub Actions で questions.json の形式チェック。AI質問はここでは動かないので自動で隠れる）
+- 試作・確認用：Claude アーティファクト https://claude.ai/artifact/6RgkWHCqRJb53P8kFT3jZ2 （slug 2bf00a67-5176-4f1a-930c-cae44e5cf619、sample 能力＝AI質問を宣言済み）
+- 画面（index.html など）を変えたときは、GitHub に push し、アーティファクトにも publish_files する。問題データの正本は Projects の online-tutor/questions.json（自動追加の予定タスクが毎日4:13にここを更新し、GitHub とアーティファクトの両方に反映）
 - デザインは LP https://kyouinsaiyousiken.com/lp/hanamaru/ にそろえる：名前「はなまる先生」、フクロウ画像（owl.webp）、Zen Maru Gothic、生成り#FDF3E1・こげ茶#3E2215・レンガ#B5452A・黄#F7C948（影#C99A1E）・茶#6B3A26・線#EBD6B3、丸いピル型ボタン。夜はこげ茶の地（ダークモード対応）
 - 話しかける相手は生徒本人（「キミ」）。保護者向けの「お子さん」は使わない
 - 公式LINE（アプリ専用URL）：https://lin.ee/YH8KpOZ （LPは https://lin.ee/qdvgqNT 。同じアカウント @043pbstu で、流入経路を分けて数えるために別URLにしている）
@@ -58,3 +59,4 @@
 - 2026-11-30：第1弾の試作品。中学5教科216問＋入試対策30問＝246問
 - 2026-11-30：デザインをLP（はなまる先生）にそろえ、公式LINE・無料ZOOM相談フォーム（事前入力つき）をつないだ
 - 2026-11-30：評価（エンジニア・デザイナー・教育者）の指摘を全反映。固定 id 化、qtool.py、数値入力・並べ替え・読解の形式（+18問→264問）、はなまる復習、社会を分野別・単元を教科書の区分に、生徒向けの文言、相談の案内を2か所に、準備中の表示を整理、ダークモード、引き継ぎコード、ホーム画面追加（PWA）、【アプリから】の目印。既存246問を独立レビュー（NG2・修正7を反映：本初子午線、covered with、for study、経済特区、らしい、尊敬語、慣性の法則、単元の付け替え2）
+- 2026-11-30：GitHub リポジトリ arara-sensei/hanamaru-app を作成し、GitHub Pages で本番公開（https://arara-sensei.github.io/hanamaru-app/ ）
