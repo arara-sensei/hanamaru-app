@@ -115,7 +115,7 @@ header.top .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .listen .play{min-height:56px;font-size:17px}
 .script{white-space:pre-wrap;background:var(--card);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
 .note-pts{margin:0;padding-left:1.2em;display:grid;gap:6px}.note-pts li{font-weight:700}
-.unit .np{flex:none;font-size:12px;font-weight:900;border:2px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--cream);color:var(--brown)}
+.np{flex:none;white-space:nowrap;min-height:44px;font-size:12px;font-weight:900;border:2px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--cream);color:var(--brown)}
 .today{border:3px solid var(--red)}.today .big2{font-size:22px;font-weight:900;color:var(--red);line-height:1.3}
 .minis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .quiet{display:block;text-align:center;margin:20px auto 0;font-size:14px;color:var(--brown);background:none;border:0;text-decoration:underline;min-height:44px}
@@ -200,6 +200,20 @@ label.f{display:block;font-weight:900;margin:16px 0 6px}
 details.box{background:var(--card);border-radius:16px;padding:12px 16px}
 details.box summary{font-weight:900;cursor:pointer;min-height:32px}
 details.box textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;background:var(--cream);padding:8px;font-size:14px;margin-top:8px}
+.tree-card{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.tree-card .tv{flex:none;width:150px;align-self:flex-end}@media(max-width:520px){.tree-card .tv{width:130px;margin:0 auto}}.tree-card .tv svg{display:block;width:100%;height:auto}
+.tree-card .tq{flex:1 1 220px;display:grid;gap:8px}
+.tree-card h3 small{font-size:13px;color:var(--brown);font-weight:700;margin-left:6px}
+.quest{display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:14px;padding:8px 12px}
+.quest .qi{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:15px}
+.quest.done .qi{background:var(--ok);color:#fff}
+.quest .qt{flex:1;font-weight:700;font-size:15px;line-height:1.4}.quest .qt small{display:block;font-weight:500;color:var(--brown);font-size:12px}
+.quest .qb{width:64px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;flex:none}.quest .qb i{display:block;height:100%;background:var(--yel)}
+.stars{flex:none;font-size:14px;letter-spacing:1px;color:var(--yel2)}.stars .off{color:var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100% - 32px);text-align:center}
+@media(prefers-reduced-motion:no-preference){.toast{animation:pop .35s cubic-bezier(.2,1.5,.4,1) both}@keyframes pop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}}
+@media(max-width:520px){.unit .meter{width:52px}}
+.treebig{max-width:320px;margin:0 auto}.treebig svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -277,7 +291,7 @@ let rec = { ans: {}, grade: 1, field: 1, chat: [], onb: 0, last: null, days: {},
 try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r) Object.assign(rec, r); } catch (e) {}
 if (Object.keys(rec.ans).length) rec.onb = 1;
 for (const k in rec.ans) { const a = rec.ans[k]; if (Array.isArray(a)) rec.ans[k] = { c: a[0], n: a[1], l: a[2], lv: a[2] ? 3 : 0, due: a[2] ? 0 : today0() + DAY }; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, onb: rec.onb, last: rec.last, days: rec.days, lv: rec.lv })); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, onb: rec.onb, last: rec.last, days: rec.days, lv: rec.lv, qd: rec.qd, fl: rec.fl || 0 })); } catch (e) {} };
 
 let D = null, W = null, NOTES = null, view = "home", st = {};
 /* データは教科ごとに分けて、必要になったときに読む（図解 ef は解答したときに読む） */
@@ -420,6 +434,7 @@ function home() {
   <div class="wrap" style="padding-top:12px"><div class="card today"><span class="note">今日やること</span><div class="big2">${esc(todo.h)}</div><p>${esc(todo.p)}</p>
     <div class="act"><button class="pill yel" id="${todo.id}" style="min-height:50px;font-size:16px">${todo.b}</button></div>
     <div class="minis">${todo.id !== "todayBtn" ? `<button class="pill soft" id="todayBtn">今日の1問</button>` : ""}${todo.id !== "contBtn" && L ? `<button class="pill soft" id="contBtn">続きから</button>` : ""}<button class="pill soft" data-go="vocab">暗記カード</button><button class="pill soft" data-go="exam">受験対策</button>${yt}</div></div></div>
+  <div class="wrap" style="padding-top:14px">${treeCard()}</div>
   ${subs}
   ${w.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><div class="card"><h3>キミの苦手</h3><p>正答率60%未満の単元が${w.length}つあるよ。</p><ul style="margin:0;padding-left:20px">${w.slice(0, 3).map(x => `<li>${esc(x.s)}・${esc(x.u)}（${pct(x.rate)}）</li>`).join("")}</ul><div class="act"><button class="pill soft" data-go="record">記録を見る</button></div></div></div></section>` : ""}`
   : `${hero}${subs}
@@ -448,6 +463,7 @@ function onboard() {
 function note() {
   const { s, g, u } = st, n = noteOf(s, g, u);
   if (!n) return go("subject", { s });
+  if (!st.read) { st.read = 1; queueMsgs.push(...questTick(c => { c.note++; }).msgs); save(); setTimeout(flushToasts, 300); }
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>${esc(u)}の要点</h1><div class="grow"></div><button class="pill soft" id="nback">← もどる</button></div>
     <p style="color:var(--brown);margin-top:0">${esc(s)}／${esc(gl(s, g))}。問題を解く前に、ここをおさえよう。</p>
@@ -487,15 +503,83 @@ function subject() {
       const tag = x.rate == null ? "" : x.rate < 0.6 && x.tries >= 5 ? '<span class="tag weak">苦手</span>' : x.rate >= 0.8 && x.seen === x.n ? '<span class="tag good">はなまる</span>' : "";
       const nb = noteOf(s, g, u) ? `<button class="np" data-note="${esc(u)}" aria-label="${esc(u)}の要点">要点</button>` : "";
       if (!x.n) return `<li style="display:flex;gap:8px;align-items:center"><button class="unit" data-u="${esc(u)}" style="opacity:.6"><span class="nm">${esc(u)}<small>${LVN[rec.lv]}の問題は準備中（タップでほかの難易度を解く）</small></span></button>${nb}</li>`;
-      return `<li style="display:flex;gap:8px;align-items:center"><button class="unit" data-u="${esc(u)}"><span class="nm">${esc(u)}<small>${x.seen}/${x.n}問・正答率 ${pct(x.rate)}</small></span>${tag}<span class="meter"><i style="width:${(x.rate || 0) * 100}%;background:${meterColor(x.rate)}"></i></span></button>${nb}</li>`;
+      return `<li style="display:flex;gap:8px;align-items:center"><button class="unit" data-u="${esc(u)}"><span class="nm">${esc(u)}<small>${x.seen}/${x.n}問・正答率 ${pct(x.rate)}</small></span>${starHtml(starsOf(s, g, u))}${tag}<span class="meter"><i style="width:${(x.rate || 0) * 100}%;background:${meterColor(x.rate)}"></i></span></button>${nb}</li>`;
     }).join("")}</ul>
     <div class="row"><button class="pill line" id="toRange" style="min-height:48px">テスト範囲をえらんで解く</button></div>
-    <p class="note">${hidden ? `ほかに${hidden}つの単元を準備中。` : ""}問題は毎日ふえていきます。</p></div>`;
+    <p class="note">${hidden ? `ほかに${hidden}つの単元を準備中。` : ""}問題は毎日ふえていきます。★は基礎・標準・応用ごとに、8問以上解いて正答率80%以上でつくよ。</p></div>`;
   $("#toRange").onclick = () => go("range", { s });
   app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => go("note", { s, g, u: b.dataset.note }));
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { if (isSoc(s)) rec.field = +b.dataset.g; else rec.grade = +b.dataset.g; save(); render(); });
   bindLv();
   app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const l = byLv(qs(s, g, b.dataset.u)); startQuiz({ list: pick(l.length ? l : qs(s, g, b.dataset.u), SESSION), title: `${s}・${b.dataset.u}${rec.lv ? "（" + LVN[rec.lv] + "）" : ""}`, s, g, u: b.dataset.u }); });
+}
+
+/* ===== はなまるの木・今日のクエスト・単元の星 ===== */
+const TREE = [[0,"たね"],[5,"芽"],[20,"ふた葉"],[50,"若葉"],[100,"小さな木"],[200,"若木"],[350,"葉がしげる木"],[600,"つぼみの木"],[1000,"花さく木"],[1500,"大きな木"],[2500,"はなまるの大樹"]];
+const stageOf = hm => { let i = 0; while (i + 1 < TREE.length && hm >= TREE[i + 1][0]) i++; return i; };
+function treeSvg(hm, fl) {
+  const k = stageOf(hm), rnd = (i => () => (i = (i * 9301 + 49297) % 233280) / 233280)(7);
+  const ground = '<path d="M20 186 Q100 176 180 186" stroke="var(--brown)" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if (k === 0) return `<svg viewBox="0 140 200 60" aria-hidden="true">${ground}<ellipse cx="100" cy="180" rx="9" ry="6" fill="var(--brown)"/></svg>`;
+  if (k <= 2) { const h = k === 1 ? 22 : 36;
+    return `<svg viewBox="0 ${130 - h} 200 ${70 + h}" aria-hidden="true">${ground}<path d="M100 184 V${184 - h}" stroke="var(--ok)" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="${100 - 12}" cy="${184 - h}" rx="13" ry="7" fill="var(--ok)" transform="rotate(-25 ${100 - 12} ${184 - h})"/><ellipse cx="${100 + 12}" cy="${184 - h}" rx="13" ry="7" fill="var(--ok)" transform="rotate(25 ${100 + 12} ${184 - h})"/></svg>`; }
+  const t = (k - 2) / (TREE.length - 3), th = 40 + 70 * t, tw = 6 + 12 * t, cy = 184 - th, R = 26 + 46 * t;
+  let leaves = "";
+  const n = 5 + k * 2;
+  for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, r = rnd() * R * .75; leaves += `<circle cx="${(100 + Math.cos(a) * r * 1.15).toFixed(1)}" cy="${(cy - 6 + Math.sin(a) * r * .8).toFixed(1)}" r="${(R * (.38 + rnd() * .2)).toFixed(1)}"/>`; }
+  let flowers = "";
+  const nf = Math.min(40, (fl || 0) + (k >= 8 ? 6 : 0));
+  for (let i = 0; i < nf; i++) { const a = rnd() * Math.PI * 2, r = rnd() * R * .95, x = 100 + Math.cos(a) * r * 1.1, y = cy - 6 + Math.sin(a) * r * .78;
+    flowers += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="4.6" fill="#F6A6B2"/><circle r="1.8" fill="var(--yel)"/></g>`; }
+  const top = Math.max(0, Math.floor(cy - 6 - R * 1.05 - 8));
+  return `<svg viewBox="0 ${top} 200 ${200 - top}" aria-hidden="true">${ground}
+    <path d="M${100 - tw / 2} 184 L${100 - tw / 3} ${cy + 10} L${100 + tw / 3} ${cy + 10} L${100 + tw / 2} 184 Z" fill="var(--brown)"/>
+    ${k >= 5 ? `<path d="M100 ${cy + 30} L${100 - R * .55} ${cy}" stroke="var(--brown)" stroke-width="${tw / 3}" stroke-linecap="round"/><path d="M100 ${cy + 22} L${100 + R * .5} ${cy - 4}" stroke="var(--brown)" stroke-width="${tw / 3}" stroke-linecap="round"/>` : ""}
+    <g fill="var(--ok)" opacity=".9">${leaves}</g>${flowers}</svg>`;
+}
+const QPOOL = [
+  { id: "ok15", t: "15問正解する", k: "ok", n: 15 },
+  { id: "voc20", t: "暗記カードを20枚", k: "voc", n: 20 },
+  { id: "adv3", t: "応用の問題に3問正解", k: "adv", n: 3 },
+  { id: "subj2", t: "2つの教科を解く", k: "subj", n: 2 },
+  { id: "note1", t: "要点カードを1枚読む", k: "note", n: 1 },
+  { id: "perf1", t: "1回分を全問正解する", k: "perf", n: 1 },
+  { id: "rv5", t: "はなまる復習を5問", k: "rv", n: 5, need: "due" }
+];
+function quests() {
+  const d = dkey(Date.now());
+  if (!rec.qd || rec.qd.d !== d) rec.qd = { d, c: { n: 0, ok: 0, voc: 0, adv: 0, subj: [], note: 0, perf: 0, rv: 0 }, done: [], ids: null };
+  if (!rec.qd.ids) {
+    const day = Math.floor(today0() / DAY), pool = QPOOL.filter(q => !q.need || dueCount() >= 5), a = pool[day % pool.length], b = pool[(day * 3 + 1) % pool.length];
+    rec.qd.ids = ["goal", a.id, (b.id === a.id ? pool[(day + 2) % pool.length] : b).id];
+  }
+  return rec.qd.ids.map(id => { const q = id === "goal" ? { id, t: `${GOAL}問とく（今日の目標）`, k: "n", n: GOAL } : QPOOL.find(x => x.id === id);
+    const v = rec.qd.c[q.k], cur = Array.isArray(v) ? v.length : v; return Object.assign({ cur: Math.min(cur, q.n), ok: cur >= q.n }, q); });
+}
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function questTick(f) {
+  const before = quests().filter(q => q.ok).map(q => q.id), st0 = stageOf(hanamaru());
+  f(rec.qd.c);
+  const now = quests(), newly = now.filter(q => q.ok && !before.includes(q.id));
+  const msgs = newly.map(q => `クエスト達成！「${q.t}」`);
+  if (newly.length && now.every(q => q.ok) && !rec.qd.done.includes("all")) { rec.qd.done.push("all"); rec.fl = (rec.fl || 0) + 1; msgs.push("今日のクエストをぜんぶクリア！ 木に花がさいたよ"); }
+  return { msgs, st0 };
+}
+const queueMsgs = [];
+function flushToasts() { queueMsgs.splice(0).forEach((m, i) => setTimeout(() => toast(m), i * 2700)); }
+function starsOf(s, g, u) {
+  return [1, 2, 3].map(lv => { const l = qs(s, g, u).filter(q => q.lv === lv); if (!l.length) return null;
+    let seen = 0, t = 0, c = 0; for (const q of l) { const a = rec.ans[q.id]; if (a) { seen++; t += a.n; c += a.c; } }
+    return seen >= Math.min(8, l.length) && t && c / t >= .8; });
+}
+const starHtml = st3 => st3.every(x => x === null) ? "" : `<span class="stars" aria-label="星 ${st3.filter(Boolean).length}こ">${st3.map((x, i) => x === null ? "" : `<span class="${x ? "" : "off"}" title="${LVN[i + 1]}">★</span>`).join("")}</span>`;
+function treeCard() {
+  const hm = hanamaru(), k = stageOf(hm), nx = TREE[k + 1], qq = quests();
+  return `<div class="card tree-card"><div class="tv" role="img" aria-label="はなまるの木：${TREE[k][1]}">${treeSvg(hm, rec.fl)}</div>
+    <div class="tq"><h3>はなまるの木<small>${TREE[k][1]}${nx ? `・あと${nx[0] - hm}こで「${nx[1]}」` : ""}</small></h3>
+    ${qq.map(q => `<div class="quest ${q.ok ? "done" : ""}"><span class="qi">${q.ok ? "✓" : "🌱"}</span><span class="qt">${esc(q.t)}<small>${q.cur} / ${q.n}</small></span><span class="qb"><i style="width:${q.cur / q.n * 100}%"></i></span></div>`).join("")}
+    <p class="note" style="margin:0">正解でつくはなまるが木を育てるよ。今日のクエストを3つクリアすると、木に花が1つさく。</p></div></div>`;
 }
 
 function record1(q, ok) {
@@ -505,7 +589,10 @@ function record1(q, ok) {
   else if (first) { a.lv = 3; a.due = 0; }
   else if (a.lv < 3 && a.due <= Date.now()) { a.lv++; a.due = a.lv < 3 ? today0() + STEPS[a.lv] * DAY : 0; }
   rec.ans[q.id] = a; const k = dkey(Date.now()); rec.days[k] = (rec.days[k] || 0) + 1;
-  if (st.s && st.u) rec.last = { s: st.s, g: st.g, u: st.u }; save();
+  if (st.s && st.u) rec.last = { s: st.s, g: st.g, u: st.u };
+  const r = questTick(c => { c.n++; if (ok) c.ok++; if (q.voc) c.voc++; else if (!c.subj.includes(q.s)) c.subj.push(q.s); if (ok && q.lv === 3 && !q.voc) c.adv++; if (st.from === "review") c.rv++; });
+  const s1 = stageOf(hanamaru()); if (s1 > r.st0) r.msgs.push(`木が育った！「${TREE[s1][1]}」になったよ`);
+  queueMsgs.push(...r.msgs); save();
 }
 
 function quiz() {
@@ -559,6 +646,8 @@ function quiz() {
 
 function result() {
   const n = st.list.length, r = st.right / n, sec = Math.round((Date.now() - st.t0) / 1000), weak = r < 0.6 && n >= 3;
+  if (!st.counted) { st.counted = 1; if (r === 1 && n >= 5) { queueMsgs.push(...questTick(c => { c.perf++; }).msgs); save(); } }
+  setTimeout(flushToasts, 300);
   app.innerHTML = `<div class="wrap"><section class="qbox" style="margin-top:22px;text-align:center">
     ${r === 1 ? `<div style="width:110px;margin:0 auto">${HANAMARU}</div>` : ""}
     <p style="margin:0;color:var(--brown)">${esc(st.title)}</p>
@@ -622,6 +711,7 @@ function deck() {
 function cards() {
   const n = st.list.length;
   if (st.i >= n) {
+    setTimeout(flushToasts, 300);
     app.innerHTML = `<div class="wrap"><section class="qbox" style="margin-top:22px;text-align:center">${st.ok === n ? `<div style="width:110px;margin:0 auto">${HANAMARU}</div>` : ""}
       <p style="margin:0;color:var(--brown)">${esc(st.k)}</p><div class="big">${st.ok} / ${n}</div><p>おぼえた単語の数だよ。「まだ」の単語は明日の「はなまる復習」に出るよ。</p>
       <div class="row" style="justify-content:center"><button class="pill yel" id="again" style="min-height:50px;font-size:16px">次の20枚</button><button class="pill soft" id="bk">単語帳へ</button></div></section></div>`;
@@ -667,6 +757,7 @@ function record() {
     <div class="subhead"><h1>学習の記録</h1></div>
     <p style="color:var(--brown);margin-top:0">これまでに ${all.seen}問を解いたよ（のべ ${all.tries}回・正答率 ${pct(all.rate)}）。はなまる卒業 ${Object.values(rec.ans).filter(a => a.lv >= 3).length}問。</p>
     <section class="sec" style="padding-top:8px"><h2 style="font-size:20px;margin:0 0 10px">はなまる帳</h2><div class="card">
+      <div class="treebig" role="img" aria-label="はなまるの木：${TREE[stageOf(hm)][1]}">${treeSvg(hm, rec.fl)}</div><p style="text-align:center;font-weight:900;margin:0 0 8px">はなまるの木：${TREE[stageOf(hm)][1]}・さいた花 ${rec.fl || 0}こ</p>
       <p>集めたはなまる <b style="font-size:22px;color:var(--red)">${hm}</b> 個・連続 ${streak()}日・勉強した日 ${Object.keys(rec.days).length}日</p>
       <div class="badges">${MILES.map(([n, name]) => `<div class="bdg ${hm >= n ? "" : "off"}">${HANAMARU}<div>${name}</div><div>${n}個</div></div>`).join("")}</div>
       ${nextM ? `<p class="note">次の「${nextM[1]}」まで、あと${nextM[0] - hm}個。</p>` : `<p class="note">全部そろった！ はなまる名人です。</p>`}

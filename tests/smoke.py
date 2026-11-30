@@ -53,6 +53,8 @@ async def main():
         await pg.click("[data-og='2']"); steps.append("初回の学年質問")
         await pg.click("[data-sub=数学]"); await pg.click("[data-u] >> nth=0"); await pg.wait_for_selector(".qtext")
         await answer_all(pg, errs); steps.append("数学の演習")
+        await pg.wait_for_selector(".toast", timeout=5000); steps.append("クエスト達成の通知")
+        await pg.click("nav [data-go=home]"); await pg.wait_for_selector(".tree-card .quest.done"); steps.append("はなまるの木とクエスト")
         await pg.click("nav [data-go=home]"); await pg.click("[data-sub=英語]"); await pg.click("[data-g='3']")
         await pg.click("[data-u] >> nth=0"); await pg.wait_for_selector(".qtext")
         await answer_all(pg, errs); steps.append("英語の演習")
