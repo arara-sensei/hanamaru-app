@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#FDF3E1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png">
+<link rel="preload" href="questions.json" as="fetch" crossorigin>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -77,6 +78,25 @@ header.top .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .yt{display:flex;gap:14px;align-items:center}
 .yt .play{flex:none;width:56px;height:40px;border-radius:10px;background:#D93025;display:grid;place-items:center}
 .note{font-size:13px;color:var(--brown)}
+.figure{max-width:420px;margin:0 auto 14px;color:var(--ink)}.figure svg{display:block;width:100%;height:auto}
+.mini{padding:14px 0 4px}.mini .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mini img{width:52px;height:52px;border-radius:50%;flex:none}
+.mini .hi{flex:1 1 220px}.mini .hi b{font-size:18px;font-weight:900;color:var(--red);display:block;line-height:1.3}.mini .hi span{font-size:14px;color:var(--ink2)}
+.goal{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px;max-width:260px}.goal i{display:block;height:100%;background:var(--yel)}
+.card.cont{border:3px solid var(--red)}
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.bdg{width:88px;text-align:center;font-size:12px;font-weight:700;color:var(--brown)}
+.bdg svg{width:64px;height:64px;display:block;margin:0 auto 2px}
+.bdg.off{opacity:.3;filter:grayscale(1)}
+.rangel{display:grid;gap:8px}
+.rangel label{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 14px;min-height:54px;font-weight:700}
+.rangel input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.rangel small{color:var(--brown);font-weight:500;margin-left:auto;white-space:nowrap}
+.quiet{display:block;text-align:center;margin:20px auto 0;font-size:14px;color:var(--brown);background:none;border:0;text-decoration:underline;min-height:44px}
+.onb{min-height:70vh;display:flex;align-items:center}.onb .wrap{text-align:center}
+.onb img{width:120px;height:120px;border-radius:50%}
+.onb h1{font-size:clamp(24px,5vw,34px);color:var(--red);margin:10px 0 4px;font-weight:900}
+.onb .grades{justify-content:center}.onb .chip{min-height:56px;padding:4px 30px;font-size:20px}
 /* 相談 */
 .cta{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
 .cta img{width:84px;height:84px;border-radius:50%}
@@ -158,7 +178,7 @@ details.box textarea{width:100%;min-height:90px;border:2px solid var(--line);bor
 </head>
 <body>
 <header class="top"><div class="wrap">
- <button class="brand" data-go="home"><img src="owl-96.webp" alt="">はなまる先生<small>学習アプリ</small></button>
+ <button class="brand" data-go="home"><img src="owl-face-96.png" alt="">はなまる先生<small>学習アプリ</small></button>
 </div></header>
 <main id="app"></main>
 
@@ -178,8 +198,11 @@ details.box textarea{width:100%;min-height:90px;border:2px solid var(--line);bor
 const CONFIG = {
   youtube: "",   // 解説YouTubeチャンネルのURL（決まったら入れる）
   form: "https://docs.google.com/forms/d/e/1FAIpQLSe0P84fh0bwSCR6feUUX6jHLNe4jgWzNc3Ggl0RPxtcbgA9AQ/viewform",
-  line: "https://lin.ee/YH8KpOZ"   // アプリ専用の友だち追加URL（LPとは別。流入経路を分けて数える）
+  line: "https://lin.ee/YH8KpOZ",  // アプリ専用の友だち追加URL（LPとは別。流入経路を分けて数える）
+  cfBeacon: ""                     // 利用状況の計測：Cloudflare Web Analytics のトークン（Cookieなし・個人を特定しない）。空なら計測しない
 };
+const GOAL = 10;                   // 1日の目標問題数
+const MILES = [[10,"はじめの一歩"],[50,"コツコツ"],[100,"はなまる100"],[300,"がんばり屋"],[500,"努力の天才"],[1000,"はなまる名人"]];
 const FORM = { grade: "entry.321914043", subj: "entry.903821102", worry: "entry.2034910438", note: "entry.30419016" };
 const FORM_GRADES = ["小学1〜3年生","小学4〜6年生","中学1年生","中学2年生","中学3年生","高校1年生","高校2年生","高校3年生"];
 const FORM_SUBJ = { 国語:"国語", 数学:"算数・数学", 英語:"英語", 理科:"理科", 社会:"社会", 勉強のやり方:"勉強のやり方全体" };
@@ -215,14 +238,19 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 const DAY = 864e5;
 const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dkey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function streak() { let n = 0, t = today0(); if (!rec.days[dkey(t)]) t -= DAY; while (rec.days[dkey(t)]) { n++; t -= DAY; } return n; }
+const todayN = () => rec.days[dkey(Date.now())] || 0;
+const hanamaru = () => Object.values(rec.ans).reduce((m, a) => m + a.c, 0);
 
 /* ===== 記録（この端末に保存。引き継ぎコードで別の端末へ） =====
    ans[id] = {c:正解数, n:解いた回数, l:前回正解なら1, lv:復習の段階(0〜3), due:次に復習する日(ms)} */
 const KEY = "hanamaru-app-v1";
-let rec = { ans: {}, grade: 1, field: 1, chat: [] };
+let rec = { ans: {}, grade: 1, field: 1, chat: [], onb: 0, last: null, days: {} };
 try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r) Object.assign(rec, r); } catch (e) {}
+if (Object.keys(rec.ans).length) rec.onb = 1;
 for (const k in rec.ans) { const a = rec.ans[k]; if (Array.isArray(a)) rec.ans[k] = { c: a[0], n: a[1], l: a[2], lv: a[2] ? 3 : 0, due: a[2] ? 0 : today0() + DAY }; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field })); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, onb: rec.onb, last: rec.last, days: rec.days })); } catch (e) {} };
 
 let D = null, view = "home", st = {};
 const byId = {};
@@ -240,7 +268,7 @@ const wrongList = () => D.questions.filter(q => { const a = rec.ans[q.id]; retur
 function weakUnits() {
   const out = [];
   for (const s of SUBJ) for (const g of Object.keys(D.units[s])) for (const u of D.units[s][g]) {
-    const x = stat(qs(s, +g, u)); if (x.tries >= 3 && x.rate < 0.6) out.push({ s, g: +g, u, rate: x.rate });
+    const x = stat(qs(s, +g, u)); if (x.tries >= 5 && x.rate < 0.6) out.push({ s, g: +g, u, rate: x.rate });
   }
   return out.sort((a, b) => a.rate - b.rate);
 }
@@ -252,7 +280,7 @@ function pick(list, n) {
 }
 const pct = r => r == null ? "−" : Math.round(r * 100) + "%";
 const meterColor = r => r == null ? "transparent" : r < 0.6 ? "var(--red)" : r < 0.8 ? "var(--yel)" : "var(--ok)";
-const ctaBox = (title, text, topic) => `<div class="cta"><img src="owl-96.webp" alt=""><h3>${title}</h3><p>${text}</p>
+const ctaBox = (title, text, topic) => `<div class="cta"><img src="owl-face-96.png" alt=""><h3>${title}</h3><p>${text}</p>
   <div class="btns"><button class="pill yel" data-req="${esc(topic || "")}">無料ZOOM相談を申し込む</button>
   <a class="pill line" href="${esc(CONFIG.line)}" target="_blank" rel="noopener">公式LINEで相談する</a></div></div>`;
 
@@ -275,7 +303,8 @@ function render() {
   if (!D) { app.innerHTML = '<div class="wrap sec"><p>読みこみ中…</p></div>'; return; }
   const n = dueList().length, b = $("#revN"); b.hidden = !n; b.textContent = n;
   setTab(view === "quiz" ? (st.from || "home") : view === "subject" ? "home" : view);
-  ({ home, subject, quiz, review, exam, record, ai })[view]();
+  if (!rec.onb && view === "home") return onboard();
+  ({ home, subject, quiz, review, exam, record, ai, range })[view]();
 }
 function ring(r) {
   const R = 28, C = 2 * Math.PI * R;
@@ -289,17 +318,25 @@ function home() {
   const newest = pool.reduce((m, q) => q.d > m ? q.d : m, "");
   const fresh = pool.filter(q => q.d === newest);
   const tq = fresh[Math.floor(today0() / DAY) % fresh.length];
-  app.innerHTML = `
-  <section class="hero"><div class="wrap">
+  const back = Object.keys(rec.ans).length > 0, sk = streak(), tn = todayN();
+  const L = rec.last && D.units[rec.last.s] && qs(rec.last.s, rec.last.g, rec.last.u).length ? rec.last : null;
+  const grades = `<div class="grades" role="group" aria-label="学年">
+        ${[1, 2, 3].map(n => `<button class="chip" data-grade="${n}" aria-pressed="${n === g}">中${n}</button>`).join("")}
+        <span class="soonline">小学生・高校生向けは近日公開</span></div>`;
+  const hero = back ? `<section class="mini"><div class="wrap"><img src="owl-face-96.png" alt="">
+      <div class="hi"><b>${tn >= GOAL ? "今日の目標クリア、はなまる！" : sk ? `連続${sk}日目。今日もいこう！` : "おかえり！ 今日もいこう"}</b>
+      <span>今日 ${Math.min(tn, 999)} / ${GOAL}問${sk ? `・連続 ${sk}日` : ""}・はなまる ${hanamaru()}個</span>
+      <div class="goal"><i style="width:${Math.min(100, tn / GOAL * 100)}%"></i></div></div>${grades}</div></section>`
+    : `<section class="hero"><div class="wrap">
     <img class="owl" src="owl.webp" alt="はなまる先生のフクロウ">
     <div class="txt"><span class="badge">はなまる先生の学習アプリ</span>
       <h1><span>小さな「できた」に、</span><span>はなまるを。</span></h1>
       <p>1日1単元、5分だけ。正解するたびに、はなまるがつくよ。</p>
-      <div class="grades" role="group" aria-label="学年">
-        ${[1, 2, 3].map(n => `<button class="chip" data-grade="${n}" aria-pressed="${n === g}">中${n}</button>`).join("")}
-        <span class="soonline">小学生・高校生向けは近日公開</span>
-      </div></div>
-  </div></section>
+      ${grades}</div>
+  </div></section>`;
+  app.innerHTML = `${hero}
+  ${L ? `<div class="wrap" style="padding-top:14px"><div class="card cont"><h3>続きから</h3><p>${esc(L.s)}／${esc(gl(L.s, L.g))}・${esc(L.u)}（${stat(qs(L.s, L.g, L.u)).seen}/${qs(L.s, L.g, L.u).length}問）</p>
+    <div class="act"><button class="pill yel" id="contBtn" style="min-height:48px;font-size:16px">続きを解く</button></div></div></div>` : ""}
   <div class="wrap"><div class="subs">
     ${SUBJ.map(s => { const x = stat(isSoc(s) ? D.questions.filter(q => q.s === s && q.g > 0) : qs(s, g)); return `<button class="sub" data-sub="${s}">
       <svg viewBox="0 0 68 68" fill="none" stroke-linecap="round" stroke-linejoin="round">${ring(x.seen / Math.max(x.n, 1))}<g style="stroke:var(--${s});color:var(--${s})" transform="translate(9 9) scale(.74)">${ICON[s]}</g></svg>
@@ -323,6 +360,29 @@ function home() {
   app.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.grade; save(); render(); });
   app.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => go("subject", { s: b.dataset.sub }));
   $("#todayBtn").onclick = () => go("quiz", { list: [tq], title: "今日の1問" });
+  if (L) $("#contBtn").onclick = () => go("quiz", { list: pick(qs(L.s, L.g, L.u), SESSION), title: `${L.s}・${L.u}`, s: L.s, g: L.g, u: L.u });
+}
+
+function onboard() {
+  app.innerHTML = `<section class="onb"><div class="wrap"><img src="owl-face-96.png" alt="">
+    <h1>はじめまして！</h1><p>はなまる先生の学習アプリへようこそ。キミは何年生？</p>
+    <div class="grades" role="group" aria-label="学年" style="margin-top:20px">${[1, 2, 3].map(n => `<button class="chip" data-og="${n}">中${n}</button>`).join("")}</div>
+    <p class="note" style="margin-top:18px">あとからホームでいつでも変えられるよ。</p></div></section>`;
+  app.querySelectorAll("[data-og]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.og; rec.onb = 1; save(); render(); });
+}
+
+function range() {
+  const s = st.s, g = gOf(s);
+  const units = D.units[s][String(g)].filter(u => qs(s, g, u).length);
+  app.innerHTML = `<div class="wrap">
+    <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>テスト範囲をえらぶ</h1><div class="grow"></div><button class="pill soft" id="rback">← もどる</button></div>
+    <p style="color:var(--ink2);margin-top:0">${esc(s)}／${esc(gl(s, g))}。定期テストに出る単元にチェックして、まとめて解こう。</p>
+    <div class="rangel">${units.map(u => `<label><input type="checkbox" value="${esc(u)}">${esc(u)}<small>${qs(s, g, u).length}問</small></label>`).join("")}</div>
+    <div class="row"><button class="pill yel" id="rgo" style="min-height:50px;font-size:16px" disabled>えらんだ範囲で20問</button></div></div>`;
+  const boxes = [...app.querySelectorAll(".rangel input")];
+  app.querySelector(".rangel").onchange = () => { $("#rgo").disabled = !boxes.some(b => b.checked); };
+  $("#rback").onclick = () => go("subject", { s });
+  $("#rgo").onclick = () => { const us = boxes.filter(b => b.checked).map(b => b.value); go("quiz", { list: pick(D.questions.filter(q => q.s === s && q.g === g && us.includes(q.u)), 20), title: `${s} テスト範囲（${us.length}単元）`, from: "home" }); };
 }
 
 function subject() {
@@ -334,10 +394,12 @@ function subject() {
     <div class="grades" role="group" aria-label="${isSoc(s) ? "分野" : "学年"}" style="margin:0 0 16px">${keys.map(n => `<button class="chip" data-g="${n}" aria-pressed="${n === g}">${esc(gl(s, n))}</button>`).join("")}</div>
     <ul class="units">${units.map(u => {
       const x = stat(qs(s, g, u));
-      const tag = x.rate == null ? "" : x.rate < 0.6 && x.tries >= 3 ? '<span class="tag weak">苦手</span>' : x.rate >= 0.8 && x.seen === x.n ? '<span class="tag good">はなまる</span>' : "";
+      const tag = x.rate == null ? "" : x.rate < 0.6 && x.tries >= 5 ? '<span class="tag weak">苦手</span>' : x.rate >= 0.8 && x.seen === x.n ? '<span class="tag good">はなまる</span>' : "";
       return `<li><button class="unit" data-u="${esc(u)}"><span class="nm">${esc(u)}<small>${x.seen}/${x.n}問・正答率 ${pct(x.rate)}</small></span>${tag}<span class="meter"><i style="width:${(x.rate || 0) * 100}%;background:${meterColor(x.rate)}"></i></span></button></li>`;
     }).join("")}</ul>
+    <div class="row"><button class="pill line" id="toRange" style="min-height:48px">テスト範囲をえらんで解く</button></div>
     <p class="note">${hidden ? `ほかに${hidden}つの単元を準備中。` : ""}問題は毎日ふえていきます。</p></div>`;
+  $("#toRange").onclick = () => go("range", { s });
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { if (isSoc(s)) rec.field = +b.dataset.g; else rec.grade = +b.dataset.g; save(); render(); });
   app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => go("quiz", { list: pick(qs(s, g, b.dataset.u), SESSION), title: `${s}・${b.dataset.u}`, s, g, u: b.dataset.u }));
 }
@@ -348,7 +410,8 @@ function record1(q, ok) {
   if (!ok) { a.lv = 0; a.due = today0() + STEPS[0] * DAY; }
   else if (first) { a.lv = 3; a.due = 0; }
   else if (a.lv < 3 && a.due <= Date.now()) { a.lv++; a.due = a.lv < 3 ? today0() + STEPS[a.lv] * DAY : 0; }
-  rec.ans[q.id] = a; save();
+  rec.ans[q.id] = a; const k = dkey(Date.now()); rec.days[k] = (rec.days[k] || 0) + 1;
+  if (st.s && st.u) rec.last = { s: st.s, g: st.g, u: st.u }; save();
 }
 
 function quiz() {
@@ -370,6 +433,7 @@ function quiz() {
       <div class="qmeta"><span>${esc(q.s)}／${esc(gl(q.s, q.g))}${q.g ? "・" + esc(q.u) : ""}</span><span>${st.i + 1} / ${st.list.length}問</span></div>
       <div class="prog"><i style="width:${st.i / st.list.length * 100}%"></i></div>
       ${q.p ? `<div class="passage">${esc(q.p)}</div>` : ""}
+      ${q.fig ? `<div class="figure">${q.fig}</div>` : ""}
       <div class="qtext">${esc(q.q)}</div>${body}
       ${done ? `<div class="fb ${st.res.ok ? "ok" : ""}">${st.res.ok ? HANAMARU : ""}<div><b>${st.res.ok ? "はなまる！" : "おしい！ 正解は「" + esc(ansText(q)) + "」"}</b><p style="margin:4px 0 0">${esc(q.e)}</p>${st.res.ok ? "" : '<p class="note" style="margin:6px 0 0">この問題は「はなまる復習」で明日もう一度出るよ。</p>'}</div></div>
         <div class="row"><button class="pill yel" id="next" style="min-height:50px;font-size:16px">${st.i + 1 < st.list.length ? "次の問題へ" : "結果を見る"}</button>${aiReady ? '<button class="pill line" id="askAI" style="min-height:50px">AIにくわしく聞く</button>' : ""}</div>` : ""}
@@ -439,25 +503,30 @@ function exam() {
 }
 
 function record() {
-  const w = weakUnits(), all = stat(D.questions);
+  const w = weakUnits(), all = stat(D.questions), hm = hanamaru(), nextM = MILES.find(([n]) => hm < n);
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><h1>学習の記録</h1></div>
     <p style="color:var(--brown);margin-top:0">これまでに ${all.seen}問を解いたよ（のべ ${all.tries}回・正答率 ${pct(all.rate)}）。はなまる卒業 ${Object.values(rec.ans).filter(a => a.lv >= 3).length}問。</p>
-    <section class="sec" style="padding-top:8px"><h2 style="font-size:20px;margin:0 0 10px">教科ごとの正答率</h2><div class="card">
+    <section class="sec" style="padding-top:8px"><h2 style="font-size:20px;margin:0 0 10px">はなまる帳</h2><div class="card">
+      <p>集めたはなまる <b style="font-size:22px;color:var(--red)">${hm}</b> 個・連続 ${streak()}日・勉強した日 ${Object.keys(rec.days).length}日</p>
+      <div class="badges">${MILES.map(([n, name]) => `<div class="bdg ${hm >= n ? "" : "off"}">${HANAMARU}<div>${name}</div><div>${n}個</div></div>`).join("")}</div>
+      ${nextM ? `<p class="note">次の「${nextM[1]}」まで、あと${nextM[0] - hm}個。</p>` : `<p class="note">全部そろった！ はなまる名人です。</p>`}
+    </div></section>
+    <section class="sec" style="padding-top:0"><h2 style="font-size:20px;margin:0 0 10px">教科ごとの正答率</h2><div class="card">
       ${SUBJ.map(s => { const x = stat(D.questions.filter(q => q.s === s)); return `<div style="display:flex;align-items:center;gap:12px"><b style="width:3em">${s}</b><div class="meter" style="flex:1;width:auto;height:14px;border-radius:7px"><i style="width:${(x.rate || 0) * 100}%;background:var(--${s})"></i></div><span style="width:3.5em;text-align:right">${pct(x.rate)}</span></div>`; }).join("")}
     </div></section>
     <section class="sec" style="padding-top:0"><h2 style="font-size:20px;margin:0 0 10px">苦手な単元</h2>
       ${w.length ? `<ul class="units">${w.map(x => `<li><div class="unit"><span class="nm">${esc(x.s)}・${esc(x.u)}<small>${esc(gl(x.s, x.g))}・正答率 ${pct(x.rate)}</small></span><button class="pill soft" data-re="${esc(x.s)}|${x.g}|${esc(x.u)}">復習</button></div></li>`).join("")}</ul>
         <div style="margin-top:16px">${ctaBox("苦手な単元を、先生とまとめて克服", "この一覧を入れた状態で無料相談のフォームが開きます。キミだけでも、おうちの人と一緒でも申し込めます。", w.slice(0, 5).map(x => x.s + "・" + x.u).join("、"))}</div>`
-        : `<div class="card"><p>まだ苦手は見つかっていないよ。同じ単元を3問以上解くと、正答率60%未満の単元がここに出ます。</p></div>`}
+        : `<div class="card"><p>まだ苦手は見つかっていないよ。同じ単元をのべ5回以上解くと、正答率60%未満の単元がここに出ます。</p></div>`}
     </section>
     <section class="sec" style="padding-top:0"><details class="box"><summary>記録の引き継ぎ（機種変更のとき）</summary>
       <p class="note" style="margin:6px 0 0">記録はこの端末のブラウザに保存されています。下のコードをコピーして、新しい端末の同じ場所に貼りつけると引き継げます。</p>
       <textarea id="exp" readonly></textarea><div class="row" style="margin-top:8px"><button class="pill soft" id="cpy">コードをコピー</button></div>
       <textarea id="imp" placeholder="新しい端末では、ここにコードを貼りつけ"></textarea><div class="row" style="margin-top:8px"><button class="pill soft" id="load">貼りつけたコードで引き継ぐ</button><span class="note" id="impMsg"></span></div>
-    </details></section></div>`;
+    </details>${w.length ? "" : `<button class="quiet" data-req="">先生に勉強のことを相談したいときは、こちら（無料ZOOM相談）</button>`}</section></div>`;
   app.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { const [s, g, u] = b.dataset.re.split("|"); go("quiz", { list: pick(qs(s, +g, u), SESSION), title: `${s}・${u}`, s, g: +g, u, from: "record" }); });
-  const code = "HNM1." + btoa(unescape(encodeURIComponent(JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field }))));
+  const code = "HNM1." + btoa(unescape(encodeURIComponent(JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, days: rec.days, last: rec.last }))));
   $("#exp").value = code;
   $("#cpy").onclick = async () => { try { await navigator.clipboard.writeText(code); $("#cpy").textContent = "コピーしました"; } catch (e) { $("#exp").select(); $("#cpy").textContent = "選択したので長押しでコピー"; } };
   $("#load").onclick = () => {
@@ -465,7 +534,8 @@ function record() {
       const v = $("#imp").value.trim(); if (!v.startsWith("HNM1.")) throw 0;
       const o = JSON.parse(decodeURIComponent(escape(atob(v.slice(5))))); if (!o || typeof o.ans !== "object") throw 0;
       for (const k in o.ans) { const b = o.ans[k], a = rec.ans[k]; if (!a || b.n > a.n) rec.ans[k] = b; }
-      rec.grade = o.grade || rec.grade; rec.field = o.field || rec.field; save(); render();
+      rec.grade = o.grade || rec.grade; rec.field = o.field || rec.field; rec.onb = 1;
+      for (const d in o.days || {}) rec.days[d] = Math.max(rec.days[d] || 0, o.days[d]); if (o.last) rec.last = o.last; save(); render();
     } catch (e) { $("#impMsg").textContent = "コードが読みこめませんでした。全部コピーできているか確かめてね。"; }
   };
 }
@@ -492,7 +562,7 @@ function ai() {
 }
 function drawChat() {
   const c = $("#chat"); if (!c) return;
-  c.innerHTML = rec.chat.map(m => m.role === "user" ? `<div class="msg me">${esc(m.content)}</div>` : `<div class="msg ai"><img src="owl-96.webp" alt=""><span>${esc(m.content || "考え中…")}</span></div>`).join("");
+  c.innerHTML = rec.chat.map(m => m.role === "user" ? `<div class="msg me">${esc(m.content)}</div>` : `<div class="msg ai"><img src="owl-face-96.png" alt=""><span>${esc(m.content || "考え中…")}</span></div>`).join("");
 }
 async function sendAI(text) {
   if (!aiReady || busy) return;
@@ -515,7 +585,7 @@ function formUrl() {
 }
 function openReq(topic) {
   const sh = $("#sheet"), wantSubj = SUBJ.filter(s => topic && topic.includes(s));
-  sh.innerHTML = `<div class="head"><img src="owl-96.webp" alt=""><div><h2 id="mTitle">無料ZOOM相談を申し込む</h2><p style="margin:0;color:var(--ink2);font-size:14px">30分ほど、いまの勉強のようすや困っていることを先生に話せるよ。</p></div></div>
+  sh.innerHTML = `<div class="head"><img src="owl-face-96.png" alt=""><div><h2 id="mTitle">無料ZOOM相談を申し込む</h2><p style="margin:0;color:var(--ink2);font-size:14px">30分ほど、いまの勉強のようすや困っていることを先生に話せるよ。</p></div></div>
     <label class="f" for="rg">学年</label>
     <select id="rg"><option value="">選んでね</option>${FORM_GRADES.map(x => `<option ${x === "中学" + rec.grade + "年生" ? "selected" : ""}>${x}</option>`).join("")}</select>
     <label class="f">相談したい教科</label>
@@ -550,6 +620,7 @@ fetch("questions.json", { cache: "no-cache" }).then(r => r.json()).then(j => { D
   try { sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
   aiReady = !!sample; $("#aiTab").hidden = !aiReady; if (view === "quiz" || view === "ai") render();
 })();
+if (CONFIG.cfBeacon && !window.claude) { const sc = document.createElement("script"); sc.defer = true; sc.src = "https://static.cloudflareinsights.com/beacon.min.js"; sc.dataset.cfBeacon = JSON.stringify({ token: CONFIG.cfBeacon, spa: true }); document.head.appendChild(sc); }
 try { if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 }
 </script>

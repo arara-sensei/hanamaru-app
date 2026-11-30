@@ -1,0 +1,15 @@
+name: 相談フォームの項目チェック（毎週）
+on:
+  schedule:
+    - cron: "17 0 * * 1"   # 毎週月曜 9:17（日本時間）
+  workflow_dispatch:
+  push:
+    paths: ["index.html", "check_form.py"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 check_form.py

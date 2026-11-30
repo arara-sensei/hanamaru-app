@@ -11,6 +11,8 @@
   t="mc"    4択      a(正解), w([誤答3])
   t="num"   数値入力 a(正解の表記), alt([ほかに正解とする表記]・任意), unit(答えの単位・任意)
   t="order" 並べ替え a([正しい順の語句])、sep(つなぎ文字 英語は" " 日本語は"")、w は使わない
+  fig（任意）: 図の SVG 文字列。<svg viewBox="0 0 300 H" … fill="none" stroke="currentColor"> で始め、
+        文字は <text fill="currentColor" stroke="none">。script・on〜属性・href・外部画像は禁止
 """
 import json, sys, secrets, datetime, re, collections
 
@@ -58,6 +60,11 @@ def check_q(q, units):
         if not (isinstance(q["a"], list) and len(q["a"]) >= 3): e.append("order の a は3語以上の配列")
         if len(set(q["a"])) != len(q["a"]): e.append("order の語句が重複（並びが一つに決まらない）")
         if "sep" not in q: e.append("order に sep がない")
+    f = q.get("fig")
+    if f is not None:
+        if not (isinstance(f, str) and f.startswith("<svg") and f.rstrip().endswith("</svg>")): e.append("fig は <svg>…</svg>")
+        elif re.search(r"<script|\son\w+\s*=|href|<image|<foreignObject|javascript:", f, re.I): e.append("fig に使えない要素・属性")
+        elif len(f) > 8000: e.append("fig が大きすぎる（8000字まで）")
     return e
 
 
