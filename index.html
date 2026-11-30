@@ -78,6 +78,12 @@ header.top .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .yt{display:flex;gap:14px;align-items:center}
 .yt .play{flex:none;width:56px;height:40px;border-radius:10px;background:#D93025;display:grid;place-items:center}
 .note{font-size:13px;color:var(--brown)}
+.efig{margin-top:10px;background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px 10px 6px;max-width:460px}
+.efig>b{display:inline-block;font-size:12px;color:#fff;background:var(--red);border-radius:999px;padding:0 10px;margin-bottom:4px}
+.efig svg{display:block;width:100%;height:auto;color:var(--ink)}
+.efig svg .hl,.figure svg .hl{stroke:var(--red)}.efig svg text.hl,.figure svg text.hl{fill:var(--red);stroke:none}
+.efig svg .sub{stroke:var(--brown)}.efig svg text.sub{fill:var(--brown);stroke:none}
+.efig svg .mk{fill:var(--yel);stroke:none;opacity:.55}.efig svg .ok{stroke:var(--ok)}.efig svg text.ok{fill:var(--ok);stroke:none}
 .figure{max-width:420px;margin:0 auto 14px;color:var(--ink)}.figure svg{display:block;width:100%;height:auto}
 .mini{padding:14px 0 4px}.mini .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .mini img{width:52px;height:52px;border-radius:50%;flex:none}
@@ -475,7 +481,7 @@ function quiz() {
       ${q.fig ? `<div class="figure">${q.fig}</div>` : ""}
       ${q.voc && W.decks[q.voc.deck].lang === "en" && done ? `<button class="say" id="sayB">🔊 ${esc(q.voc.w)}</button>` : ""}
       <div class="qtext">${esc(q.q)}</div>${body}
-      ${done ? `<div class="fb ${st.res.ok ? "ok" : ""}">${st.res.ok ? HANAMARU : ""}<div><b>${st.res.ok ? "はなまる！" : "おしい！ 正解は「" + esc(ansText(q)) + "」"}</b><p style="margin:4px 0 0">${esc(q.e)}</p>${st.res.ok ? "" : '<p class="note" style="margin:6px 0 0">この問題は「はなまる復習」で明日もう一度出るよ。</p>'}</div></div>
+      ${done ? `<div class="fb ${st.res.ok ? "ok" : ""}" style="flex-wrap:wrap">${st.res.ok ? HANAMARU : ""}<div><b>${st.res.ok ? "はなまる！" : "おしい！ 正解は「" + esc(ansText(q)) + "」"}</b><p style="margin:4px 0 0">${esc(q.e)}</p>${q.ef ? `<div class="efig"><b>図解</b>${q.ef}</div>` : ""}${st.res.ok ? "" : '<p class="note" style="margin:6px 0 0">この問題は「はなまる復習」で明日もう一度出るよ。</p>'}</div></div>
         <div class="row"><button class="pill yel" id="next" style="min-height:50px;font-size:16px">${st.i + 1 < st.list.length ? "次の問題へ" : "結果を見る"}</button>${aiReady ? '<button class="pill line" id="askAI" style="min-height:50px">AIにくわしく聞く</button>' : ""}</div>` : ""}
     </div></div>`;
   const answer = (ok, v) => { st.res = { ok, v }; if (ok) st.right++; record1(q, ok); render(); };

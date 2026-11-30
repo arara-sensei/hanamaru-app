@@ -21,7 +21,7 @@ import json, sys, secrets, datetime, re, collections
 
 KINDS = {"mc", "num", "order"}
 SUBJ = ["数学", "国語", "理科", "社会", "英語"]
-TARGET = 20  # 1単元・1難易度あたりの目標問題数（基礎・標準・応用で各20＝1単元60問）
+TARGETS = {"濃": 40, "中": 25, "薄": 15}  # 単元の重さ（questions.json の weights）ごとの、1難易度あたりの目安（濃い単元は 基礎・標準・応用 各40＝120問）
 EXAM_TARGET = {2: 100, 3: 100}  # 受験対策は教科ごとに 標準100・応用100
 
 
@@ -65,11 +65,12 @@ def check_q(q, units):
         if not (isinstance(q["a"], list) and len(q["a"]) >= 3): e.append("order の a は3語以上の配列")
         if len(set(q["a"])) != len(q["a"]): e.append("order の語句が重複（並びが一つに決まらない）")
         if "sep" not in q: e.append("order に sep がない")
-    f = q.get("fig")
-    if f is not None:
-        if not (isinstance(f, str) and f.startswith("<svg") and f.rstrip().endswith("</svg>")): e.append("fig は <svg>…</svg>")
-        elif re.search(r"<script|\son\w+\s*=|href|<image|<foreignObject|javascript:", f, re.I): e.append("fig に使えない要素・属性")
-        elif len(f) > 8000: e.append("fig が大きすぎる（8000字まで）")
+    for k in ("fig", "ef"):
+        f = q.get(k)
+        if f is None: continue
+        if not (isinstance(f, str) and f.startswith("<svg") and f.rstrip().endswith("</svg>")): e.append(f"{k} は <svg>…</svg>")
+        elif re.search(r"<script|\son\w+\s*=|href|<image|<foreignObject|javascript:|<style", f, re.I): e.append(f"{k} に使えない要素・属性")
+        elif len(f) > 12000: e.append(f"{k} が大きすぎる（12000字まで）")
     return e
 
 
@@ -131,9 +132,10 @@ def count(p):
     for s in SUBJ:
         for g, us in d["units"][s].items():
             for u in us:
+                tg = TARGETS[d.get("weights", {}).get(s, {}).get(g, {}).get(u, "中")]
                 for lv in (1, 2, 3):
                     n = c[(s, int(g), u, lv)]
-                    if n < TARGET: short.append((n, s, g, u, lv)); need += TARGET - n
+                    if n < tg: short.append((n, s, g, u, lv)); need += tg - n
         for lv, tg in EXAM_TARGET.items():
             n = c[(s, 0, "受験対策", lv)]
             if n < tg: short.append((n, s, "0", "受験対策", lv)); need += tg - n

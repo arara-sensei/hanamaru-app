@@ -132,8 +132,128 @@
   "2": "標準",
   "3": "応用"
  },
+ "weights": {
+  "数学": {
+   "1": {
+    "正負の数": "濃",
+    "文字と式": "濃",
+    "一次方程式": "濃",
+    "比例と反比例": "濃",
+    "平面図形": "濃",
+    "空間図形": "濃",
+    "データの活用": "中"
+   },
+   "2": {
+    "式の計算": "中",
+    "連立方程式": "濃",
+    "一次関数": "濃",
+    "平行と合同": "中",
+    "三角形と四角形": "濃",
+    "確率": "中"
+   },
+   "3": {
+    "展開と因数分解": "濃",
+    "平方根": "濃",
+    "二次方程式": "濃",
+    "関数y=ax²": "濃",
+    "相似": "濃",
+    "円": "濃",
+    "三平方の定理": "濃",
+    "標本調査": "薄"
+   }
+  },
+  "国語": {
+   "1": {
+    "漢字の読み書き": "濃",
+    "品詞の基礎": "中",
+    "歴史的仮名遣い": "薄",
+    "説明的文章": "濃",
+    "文学的文章": "濃"
+   },
+   "2": {
+    "用言の活用": "中",
+    "敬語": "中",
+    "古語の意味": "中",
+    "慣用句・ことわざ": "中",
+    "漢文入門": "薄",
+    "古典の作品と作者": "薄"
+   },
+   "3": {
+    "熟語の構成": "薄",
+    "漢文（返り点）": "中",
+    "和歌・俳句": "中",
+    "四字熟語": "薄",
+    "論説文": "濃"
+   }
+  },
+  "理科": {
+   "1": {
+    "植物のつくり": "濃",
+    "身のまわりの物質": "濃",
+    "光・音・力": "濃",
+    "大地の変化": "濃"
+   },
+   "2": {
+    "化学変化と原子・分子": "濃",
+    "動物のからだ": "濃",
+    "電流とその利用": "濃",
+    "天気とその変化": "濃"
+   },
+   "3": {
+    "化学変化とイオン": "濃",
+    "生命の連続性": "濃",
+    "運動とエネルギー": "濃",
+    "地球と宇宙": "濃"
+   }
+  },
+  "社会": {
+   "1": {
+    "世界の姿": "中",
+    "世界の諸地域": "濃",
+    "日本の姿": "中",
+    "日本の諸地域": "濃"
+   },
+   "2": {
+    "古代の日本": "濃",
+    "中世の日本": "濃",
+    "近世の日本": "濃",
+    "近代の日本": "濃",
+    "現代の日本": "中"
+   },
+   "3": {
+    "現代社会と私たち": "薄",
+    "日本国憲法": "濃",
+    "政治のしくみ": "濃",
+    "経済のしくみ": "濃",
+    "国際社会": "中"
+   }
+  },
+  "英語": {
+   "1": {
+    "be動詞・一般動詞": "濃",
+    "疑問詞": "中",
+    "現在進行形": "薄",
+    "can・命令文": "薄",
+    "長文読解（基礎）": "中"
+   },
+   "2": {
+    "過去形・過去進行形": "中",
+    "未来の表現": "中",
+    "不定詞・動名詞": "濃",
+    "比較": "濃",
+    "会話表現": "中"
+   },
+   "3": {
+    "現在完了": "濃",
+    "受け身": "中",
+    "関係代名詞": "濃",
+    "間接疑問・分詞": "中",
+    "長文読解": "濃"
+   }
+  }
+ },
  "questions": [
-{"id": "4e396cab", "s": "数学", "g": 1, "u": "正負の数", "q": "(−3)+(+8) を計算しなさい。", "a": "5", "w": ["−5", "11", "−11"], "e": "符号が違う数の和は、絶対値の差 8−3=5 に、絶対値の大きいほうの符号（＋）をつけます。", "t": "mc", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
+{"id": "4e396cab", "s": "数学", "g": 1, "u": "正負の数", "q": "(−3)+(+8) を計算しなさい。", "a": "5", "w": ["−5", "11", "−11"], "e": "符号が違う数の和は、絶対値の差 8−3=5 に、絶対値の大きいほうの符号（＋）をつけます。", "t": "mc", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1, "ef": "<svg viewBox=\"0 0 320 175\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"14\"><path d=\"M20.0 110.0 L305.0 110.0\"/><path d=\"M40.0 104.0 L40.0 116.0\"/><text x=\"40\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">−4</text><path d=\"M62.0 104.0 L62.0 116.0\"/><text x=\"62\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">−3</text><path d=\"M84.0 104.0 L84.0 116.0\"/><text x=\"84\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">−2</text><path d=\"M106.0 104.0 L106.0 116.0\"/><text x=\"106\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">−1</text><path d=\"M128.0 104.0 L128.0 116.0\"/><text x=\"128\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">0</text><path d=\"M150.0 104.0 L150.0 116.0\"/><text x=\"150\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">1</text><path d=\"M172.0 104.0 L172.0 116.0\"/><text x=\"172\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">2</text><path d=\"M194.0 104.0 L194.0 116.0\"/><text x=\"194\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">3</text><path d=\"M216.0 104.0 L216.0 116.0\"/><text x=\"216\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">4</text><path d=\"M238.0 104.0 L238.0 116.0\"/><text x=\"238\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">5</text><path d=\"M260.0 104.0 L260.0 116.0\"/><text x=\"260\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">6</text><path d=\"M282.0 104.0 L282.0 116.0\"/><text x=\"282\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">7</text><path d=\"M304.0 104.0 L304.0 116.0\"/><text x=\"304\" y=\"134\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">8</text><circle cx=\"62\" cy=\"110\" r=\"5\" fill=\"currentColor\"/><circle class=\"hl\" cx=\"238\" cy=\"110\" r=\"6\"/><path class=\"hl\" d=\"M62 98 Q150.0 40 238 98\"/><path class=\"hl\" d=\"M228.0 88.0 L238.0 98.0\"/><path class=\"hl\" d=\"M230.4 95.4 L238.0 98.0 L235.4 90.4\"/><text x=\"150\" y=\"50\" class=\"hl\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">＋8 → 右へ8進む</text><text x=\"62\" y=\"160\" class=\"sub\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">スタート</text><text x=\"238\" y=\"160\" class=\"hl\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">答え 5</text></svg>"},
 {"id": "aa769998", "s": "数学", "g": 1, "u": "正負の数", "q": "(−4)×(−6) を計算しなさい。", "a": "24", "w": ["−24", "−10", "10"], "e": "負の数どうしのかけ算は正になります。4×6=24。", "t": "mc", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"id": "56c249e1", "s": "数学", "g": 1, "u": "正負の数", "q": "(−2)³ を計算しなさい。", "a": "−8", "w": ["8", "−6", "6"], "e": "(−2)×(−2)×(−2)=−8。負の数を奇数回かけると負になります。", "t": "mc", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"id": "245401c4", "s": "数学", "g": 1, "u": "正負の数", "q": "8−(−5) を計算しなさい。", "a": "13", "w": ["3", "−3", "−13"], "e": "負の数をひくことは、正の数をたすことと同じ。8+5=13。", "t": "mc", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
@@ -401,11 +521,11 @@
 {"s": "数学", "g": 1, "u": "平面図形", "t": "mc", "q": "図のおうぎ形の面積は？（半径6cm、中心角60°）", "a": "6πcm²", "e": "π×6²×60/360=6π。面積は「円の面積×中心角/360」です。", "fig": "<svg viewBox=\"0 0 300 200\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M150 175 L90.0 71.1 A120 120 0 0 1 210.0 71.1 Z\"/><text x=\"150\" y=\"193\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">O</text><text x=\"150\" y=\"145\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">60°</text><text x=\"98\" y=\"123\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">6cm</text></svg>", "w": ["12πcm²", "3πcm²", "36πcm²"], "id": "848ecabf", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"s": "数学", "g": 1, "u": "空間図形", "t": "mc", "q": "図の円柱の体積は？（底面の半径3cm、高さ5cm）", "a": "45πcm³", "e": "底面積π×3²=9π に高さ5をかけて 45π。柱体の体積は「底面積×高さ」。", "fig": "<svg viewBox=\"0 0 300 200\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><ellipse cx=\"150\" cy=\"40\" rx=\"70\" ry=\"18\"/><path d=\"M80 40 L80 160 M220 40 L220 160\"/><path d=\"M80 160 A70 18 0 0 0 220 160\"/><path d=\"M80 160 A70 18 0 0 1 220 160\" stroke-dasharray=\"5 5\"/><path d=\"M150 40 L220 40\" stroke-dasharray=\"4 4\"/><text x=\"185\" y=\"56\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">3cm</text><text x=\"238\" y=\"105\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"start\">5cm</text></svg>", "w": ["15πcm³", "30πcm³", "90πcm³"], "id": "3f6f89bf", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"s": "数学", "g": 1, "u": "空間図形", "t": "mc", "q": "図の円錐の体積は？（底面の半径3cm、高さ4cm）", "a": "12πcm³", "e": "1/3×π×3²×4=12π。錐体の体積は、底面と高さが同じ柱体の3分の1です。", "fig": "<svg viewBox=\"0 0 300 200\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M150 20 L80 160 M150 20 L220 160\"/><path d=\"M80 160 A70 18 0 0 0 220 160\"/><path d=\"M80 160 A70 18 0 0 1 220 160\" stroke-dasharray=\"5 5\"/><path d=\"M150 20 L150 160 L220 160\" stroke-dasharray=\"4 4\"/><text x=\"185\" y=\"152\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">3cm</text><text x=\"157\" y=\"110\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"start\">4cm</text></svg>", "w": ["36πcm³", "4πcm³", "15πcm³"], "id": "38c6d2da", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
-{"s": "数学", "g": 2, "u": "平行と合同", "t": "num", "q": "図の三角形で、x の大きさは何度？", "a": "70", "e": "三角形の内角の和は180°。180−(50+60)=70。", "fig": "<svg viewBox=\"0 0 300 190\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M169.4 26.7 L45.0 175.0 L255.0 175.0 Z\"/><text x=\"169\" y=\"59\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"73\" y=\"167\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">50°</text><text x=\"227\" y=\"167\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">60°</text></svg>", "unit": "°", "id": "c23aad56", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
+{"s": "数学", "g": 2, "u": "平行と合同", "t": "num", "q": "図の三角形で、x の大きさは何度？", "a": "70", "e": "三角形の内角の和は180°。180−(50+60)=70。", "fig": "<svg viewBox=\"0 0 300 190\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M169.4 26.7 L45.0 175.0 L255.0 175.0 Z\"/><text x=\"169\" y=\"59\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"73\" y=\"167\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">50°</text><text x=\"227\" y=\"167\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">60°</text></svg>", "unit": "°", "id": "c23aad56", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1, "ef": "<svg viewBox=\"0 0 320 170\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"14\"><path d=\"M30.0 150.0 L150.0 150.0\"/><path d=\"M30.0 150.0 L110.0 40.0\"/><path d=\"M110.0 40.0 L150.0 150.0\"/><text x=\"52\" y=\"142\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">50°</text><text x=\"134\" y=\"142\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">60°</text><text x=\"110\" y=\"64\" class=\"hl\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><path class=\"sub\" d=\"M165.0 95.0 L195.0 95.0\"/><path class=\"sub\" d=\"M187.8 98.5 L195.0 95.0 L187.8 91.5\"/><path d=\"M205.0 130.0 L310.0 130.0\"/><path class=\"sub\" d=\"M257 130 L215 98\"/><path class=\"sub\" d=\"M257 130 L292 92\"/><text x=\"230\" y=\"122\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">50°</text><text x=\"258\" y=\"104\" class=\"hl\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"288\" y=\"122\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">60°</text><text x=\"257\" y=\"158\" class=\"hl\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">合わせて180°（一直線）</text><text x=\"160\" y=\"30\" class=\"ok\" font-size=\"15\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">180−(50+60)＝70</text></svg>"},
 {"s": "数学", "g": 2, "u": "三角形と四角形", "t": "num", "q": "図の三角形ABCは AB=AC の二等辺三角形で、∠A=40°です。x（∠B）は何度？", "a": "70", "e": "二等辺三角形の底角は等しいので (180−40)÷2=70。", "fig": "<svg viewBox=\"0 0 300 195\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M150.0 23.9 L95.0 175.0 L205.0 175.0 Z\"/><path d=\"M116.5 96.4 L128.5 102.4\"/><path d=\"M171.5 102.4 L183.5 96.4\"/><text x=\"150\" y=\"54\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">40°</text><text x=\"117\" y=\"167\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"150\" y=\"18\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">A</text><text x=\"85\" y=\"181\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">B</text><text x=\"215\" y=\"181\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">C</text></svg>", "unit": "°", "id": "90105fcb", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"s": "数学", "g": 2, "u": "平行と合同", "t": "num", "q": "図で、x の大きさは何度？", "a": "110", "e": "三角形の外角は、となり合わない2つの内角の和に等しい。65+45=110。", "fig": "<svg viewBox=\"0 0 300 190\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M184.0 16.0 L30.0 170.0 L240.0 170.0 Z\"/><path d=\"M240.0 170.0 L285.0 170.0\"/><text x=\"186\" y=\"46\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">65°</text><text x=\"56\" y=\"162\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">45°</text><text x=\"264\" y=\"160\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text></svg>", "unit": "°", "id": "1100704b", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"s": "数学", "g": 3, "u": "相似", "t": "num", "q": "図で DE∥BC、AD=4cm、DB=2cm、DE=6cm のとき、BC の長さは何cm？", "a": "9", "e": "△ADE∽△ABC で相似比は AD：AB=4：6=2：3。BC=6×3/2=9。", "fig": "<svg viewBox=\"0 0 300 200\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><path d=\"M150.0 20.0 L40.0 180.0 L260.0 180.0 Z\"/><path d=\"M76.7 126.7 L223.3 126.7\"/><text x=\"150\" y=\"16\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">A</text><text x=\"30\" y=\"188\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">B</text><text x=\"270\" y=\"188\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">C</text><text x=\"67\" y=\"127\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">D</text><text x=\"233\" y=\"127\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">E</text><text x=\"95\" y=\"73\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">4cm</text><text x=\"40\" y=\"153\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">2cm</text><text x=\"150\" y=\"121\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">6cm</text></svg>", "unit": "cm", "id": "42a9fd86", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
-{"s": "数学", "g": 3, "u": "円", "t": "num", "q": "図の円Oで、∠AOB=100° のとき、円周角 x（∠APB）は何度？", "a": "50", "e": "円周角は、同じ弧に対する中心角の半分。100÷2=50。", "fig": "<svg viewBox=\"0 0 300 190\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><circle cx=\"150\" cy=\"100\" r=\"70\"/><path d=\"M150.0 100.0 L105.0 153.6\"/><path d=\"M150.0 100.0 L210.6 135.0\"/><path d=\"M150.0 30.0 L105.0 153.6\"/><path d=\"M150.0 30.0 L210.6 135.0\"/><circle cx=\"150\" cy=\"100\" r=\"2.5\" fill=\"currentColor\"/><text x=\"154\" y=\"130\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">100°</text><text x=\"136\" y=\"96\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">O</text><text x=\"150\" y=\"22\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">P</text><text x=\"150\" y=\"62\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"93\" y=\"164\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">A</text><text x=\"223\" y=\"141\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">B</text></svg>", "unit": "°", "id": "3839342f", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
+{"s": "数学", "g": 3, "u": "円", "t": "num", "q": "図の円Oで、∠AOB=100° のとき、円周角 x（∠APB）は何度？", "a": "50", "e": "円周角は、同じ弧に対する中心角の半分。100÷2=50。", "fig": "<svg viewBox=\"0 0 300 190\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><circle cx=\"150\" cy=\"100\" r=\"70\"/><path d=\"M150.0 100.0 L105.0 153.6\"/><path d=\"M150.0 100.0 L210.6 135.0\"/><path d=\"M150.0 30.0 L105.0 153.6\"/><path d=\"M150.0 30.0 L210.6 135.0\"/><circle cx=\"150\" cy=\"100\" r=\"2.5\" fill=\"currentColor\"/><text x=\"154\" y=\"130\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">100°</text><text x=\"136\" y=\"96\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">O</text><text x=\"150\" y=\"22\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">P</text><text x=\"150\" y=\"62\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">x</text><text x=\"93\" y=\"164\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">A</text><text x=\"223\" y=\"141\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">B</text></svg>", "unit": "°", "id": "3839342f", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1, "ef": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"14\"><circle cx=\"110\" cy=\"95\" r=\"70\"/><path class=\"hl\" d=\"M110.0 95.0 L65.0 148.6\"/><path class=\"hl\" d=\"M110.0 95.0 L170.6 130.0\"/><path d=\"M110.0 25.0 L65.0 148.6\"/><path d=\"M110.0 25.0 L170.6 130.0\"/><circle cx=\"110\" cy=\"95\" r=\"3\" fill=\"currentColor\"/><text x=\"112\" y=\"123\" class=\"hl\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">100°</text><text x=\"110\" y=\"59\" class=\"ok\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">50°</text><text x=\"110\" y=\"17\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">P</text><text x=\"55\" y=\"161\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">A</text><text x=\"181\" y=\"138\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">B</text><text x=\"98\" y=\"91\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">O</text><rect class=\"mk\" x=\"200\" y=\"52\" width=\"112\" height=\"26\" rx=\"3\"/><text x=\"256\" y=\"70\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">円周角＝中心角÷2</text><text x=\"256\" y=\"104\" class=\"hl\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">100°÷2＝50°</text><text x=\"256\" y=\"134\" class=\"sub\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">同じ弧ABに</text><text x=\"256\" y=\"150\" class=\"sub\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">対する角どうし</text></svg>"},
 {"s": "数学", "g": 3, "u": "三平方の定理", "t": "num", "q": "図の長方形（縦6cm、横8cm）の対角線の長さは何cm？", "a": "10", "e": "√(6²+8²)=√100=10。", "fig": "<svg viewBox=\"0 0 300 195\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" font-size=\"15\"><rect x=\"50\" y=\"40\" width=\"200\" height=\"120\"/><path d=\"M50.0 160.0 L250.0 40.0\"/><text x=\"150\" y=\"182\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\">8cm</text><text x=\"266\" y=\"104\" fill=\"currentColor\" stroke=\"none\" text-anchor=\"start\">6cm</text></svg>", "unit": "cm", "id": "3586b973", "d": "2026-11-30", "rv": "2026-11-30", "lv": 1},
 {"s": "数学", "g": 1, "u": "正負の数", "lv": 2, "t": "num", "q": "(−3)²−2³÷(−4) を計算しなさい。", "a": "11", "e": "累乗を先に計算して 9−8÷(−4)=9−(−2)=11。−の数でわるので符号に注意しよう。", "id": "1ae95a15", "d": "2026-11-30", "rv": "2026-11-30"},
 {"s": "数学", "g": 1, "u": "正負の数", "lv": 2, "t": "mc", "q": "−3²×2+(−2)³ を計算しなさい。", "a": "−26", "w": ["10", "−10", "26"], "e": "−3² は −(3×3)=−9、(−2)³=−8 なので −18+(−8)=−26。−3² と (−3)² のちがいがポイント。", "id": "6bc139a7", "d": "2026-11-30", "rv": "2026-11-30"},
