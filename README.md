@@ -23,16 +23,26 @@
 - 単元別の演習（1回10問：未回答→まちがえた問題→そのほかの順）。社会は学年ではなく分野（地理・歴史・公民）で選ぶ
 - テスト範囲モード：教科ごとに単元を複数えらんで20問（定期テスト対策）
 - はなまる帳（記録画面）：集めたはなまるの数で6段階のバッジ（10・50・100・300・500・1000個）
-- 問題の形式：4択（mc）・数値入力（num）・並べ替え（order）・読解（p に本文）
+- 問題の形式：4択（mc）・数値入力（num）・並べ替え（order）・読解（p に本文）・リスニング（listen：端末の読み上げで英文を流す。ふつう／ゆっくり）
+- 要点カード：教科画面の単元の「要点」ボタン。板書風の図1枚＋要点の箇条書き＋「この単元の問題を解く」＋解説YouTubeへのリンク
+- ホーム：2回目からは「今日やること」を大きく1つ（復習があれば復習→続きから→今日の1問）
+- 先生用チェック（check.html）：教科・難易度・最近7日で絞って30問を抜き出し、答え・誤答・解説・図をまとめて確認。OK／要修正とメモを付けると「Claudeに送る文」ができる
 - はなまる復習：まちがえた問題を1日後・3日後・7日後に出し直す。続けて正解すると卒業
 - 高校受験対策演習（g=0）、今日の1問（いちばん新しい追加日の問題から）、学習の記録、苦手な単元（のべ5回以上解いて正答率60%未満）
 - 記録は端末のブラウザに保存。記録画面の「引き継ぎコード」で別の端末に移せる
 - ホーム画面に追加できる（manifest.webmanifest・sw.js・icons/。GitHub Pages で有効）
 
 ## ファイル
-- index.html … アプリ本体（冒頭の CONFIG に youtube／form／line。youtube はまだ空）
-- questions.json … 問題データの正本（1問1行）
-- qtool.py … validate／merge／count（`python3 qtool.py count questions.json` で目標に足りない単元が出る）
+- index.html … アプリ本体（冒頭の CONFIG に youtube／form／line／cfBeacon）。YouTube は https://www.youtube.com/channel/UCuHJrlbue8PDnQ3cQDlTBsg
+- check.html … 先生用の抜き取りチェック（検索に出ない）
+- questions.json … 問題データの正本（1問1行）。"notes" に要点カード
+- qtool.py … validate／merge／count／wvalidate／wmerge／wcount／build（`python3 qtool.py count questions.json` で目標に足りない単元が出る）
+- tests/smoke.py … 公開前の動作テスト（Playwright で主な操作を通し、エラーが出たら公開しない）
+
+## 公開のしくみ（GitHub Actions）
+- main に push すると .github/workflows/deploy.yml が動く：形式チェック → `python3 qtool.py build _site` → tests/smoke.py → GitHub Pages に公開。テストが落ちたら公開されない（前の版のまま）
+- build は表示用にデータを分ける：data/meta.json（単元一覧と問題の目次。起動時はこれだけ読む）、data/q_<教科>.json（問題本体。教科を開いたときに読む）、data/ef_<教科>.json（図解。あとから読む）、data/words.json（暗記タブで読む）、data/notes.json（要点カード）。教科コード：数学 math・国語 ja・理科 sci・社会 soc・英語 en
+- _site は commit しない（.gitignore 済み）。正本は questions.json・words.json だけを直す
 - words.json … 単語帳の正本（1語1行）。seed_words.py は初期データの作成スクリプト（もう使わない）
 - check_form.py … 相談フォームとアプリの事前入力の項目が合っているかの確認
 - manifest.webmanifest・sw.js・icons/・owl.webp・owl-face.png・owl-face-96.png
@@ -44,6 +54,7 @@
 - num：a 正解の表記（半角。分数は約分した「1/2」）、alt ほかに正解とする表記、unit 単位
 - order：a 正しい順の語句の配列（3語以上・同じ語句を2回使わない）、sep つなぎ文字（英語 " "、日本語 ""）
 - ef（任意）：解説の図解（下の「図解」）
+- listen：audio 読み上げる英文（数字・記号・略語は使わず英単語でつづる。会話は1行1発言で「A: 」「Ken: 」などの話し手名は読み上げ前に消える）、a 正解、w 誤答3つ、q は日本語の設問。全員同じ声で読まれるので、話し手が流れで分かる会話にする。根拠なく「先生」を付けない
 - fig（任意・どの形式にも付けられる）：図の SVG。`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" font-size="15">` で始める。文字は `<text fill="currentColor" stroke="none" text-anchor="middle">`。色は指定しない（夜の画面でも見えるように currentColor）。script・on〜属性・href・image は禁止、8000字まで
 
 ## 図解（ef：解説の下に出る板書風の図）
@@ -57,6 +68,16 @@
 - 角度や長さは、できるだけ数値どおりの形に描く（三角形は底辺と両端の角から頂点を計算する。見本は make_fig_batch.py の tri_by_angles）
 - 頂点名・数値・x のラベルは線と重ならない位置に置く。見えない辺（立体の奥の辺）は点線 stroke-dasharray="5 5"
 - 作ったら Playwright などで画像にして実際に見て、重なり・はみ出しを確認する
+
+## 要点カード（questions.json の "notes"）
+- 1枚：{"s":教科,"g":学年,"u":単元,"pts":[要点 2〜8個・1つ40字まで],"svg":板書風の図}。単元名は units と同じ。1単元1枚
+- 図は ef と同じルール（currentColor、hl・sub・mk・ok のクラス、12000字まで）。公式・きまり＋図＋例題1つ。よくあるまちがいを pts に入れる
+- 新しい単元を足したら、その単元の要点カードも作る（独立レビューと画像での確認を通す）
+
+## 学習指導要領とのそろえ方（2026-11-30 見直し）
+- 追加した単元：数学 中2「箱ひげ図とデータの活用」、理科 中1「動物のなかまと分類」・中2「植物のからだのはたらき」・中3「自然と人間・科学技術と人間」、国語 中1「文節と文の組み立て」・中2「助詞・助動詞」「説明的文章」「文学的文章」・中3「文学的文章」、英語 中2「助動詞・接続詞・There is」・中3「仮定法」・各学年「リスニング」
+- 国語「漢文（返り点）」は中1へ移動。理科の光合成・蒸散・維管束は中2「植物のからだのはたらき」、動物の分類は中1「動物のなかまと分類」へ移動（顕微鏡の使い方は中1に残す）
+- 問題が0〜数問の新単元は count の上位に出るので、自動追加で優先して埋める
 
 ## 難易度の基準（lv）
 - 1 基礎：教科書の例題・用語の確認レベル。公式や知識をそのまま1回使えば解ける
@@ -97,7 +118,7 @@
 2. `python3 qtool.py count questions.json` で目標（単元×難易度ごとに20問）に足りないところを、問題数の少ない順に約600問、`python3 qtool.py wcount words.json` で足りない単語帳を約500語作る（作業単位ごとに作問・レビューの Agent を並行で動かす）
 3. batch.json に書き出し、正誤チェック1〜3
 4. 結合の直前に git pull --rebase で最新を取り込み、`python3 qtool.py merge questions.json batch.json` → `python3 qtool.py validate questions.json 前の版.json` が OK になることを確認
-5. 下の「作成ログ」に1行追記し、questions.json と README.md を commit して main に push（作者 arara-sensei <arara-sensei@users.noreply.github.com>）。push されると数分でアプリに反映される
+5. 下の「作成ログ」に1行追記し、questions.json・words.json・README.md を commit して main に push（作者 arara-sensei <arara-sensei@users.noreply.github.com>）。push されると Actions がチェック・テストのうえ数分でアプリに反映する（Actions の結果が失敗なら原因を直して再 push）
 6. 控えとして、Projects の online-tutor/questions.json と online-tutor/README.md にも同じものを project_write で保存
 
 ## 作成ログ
@@ -113,3 +134,4 @@
 - 2026-11-30 18:15：単元の重さ（weights：濃・中・薄）で目標を変更。解説の図解（ef）に対応し、見本3問
 - 2026-11-30 18:55：問題 +1,316問 → 合計2,185問（基礎798・標準878・応用509／図解つき607・図つき203）、暗記カード +2,425語 → 合計4,139語。すべて独立レビュー済み。数学中2・理科中1中2の新しい問題（約350問）と、既存問題に後から付ける図解（187件）は、見直しが途中のため未反映（作業フォルダに作成済み・次回はレビューから再開）
 - 2026-11-30 21:00：続き。数学中2 +166問・理科中1中2 +180問 → 合計2530問、既存問題に図解を後付け 174問（独立レビューでNGの13件は除外）
+- 2026-11-30 22:30：3回目の評価の指摘を反映。データ分割と遅延読み込み（起動時 3.6MB→約150KB）、Actions で自動テスト後に公開、ホームを「今日やること」中心に、YouTubeチャンネルをつなぐ、図に読み上げ用の説明、先生用チェック（check.html）、要点カード、リスニング（+109問）、学習指導要領に合わせた単元の追加・移動と重さの見直し → 合計2639問

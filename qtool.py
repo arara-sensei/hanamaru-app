@@ -90,6 +90,11 @@ def validate(p, prev=None):
     for q in d["questions"]:
         for m in check_q(q, d["units"]):
             errs.append(f"{q.get('id')} {m}")
+    for n in d.get("notes", []):
+        if not (n.get("s") in SUBJ and n.get("u") in d["units"][n["s"]].get(str(n.get("g")), [])): errs.append(f"要点カードの単元が一覧にない {n.get('s')} {n.get('g')} {n.get('u')}")
+        if not (isinstance(n.get("pts"), list) and 2 <= len(n["pts"]) <= 8): errs.append(f"要点カード pts {n.get('u')}")
+        f = n.get("svg", "")
+        if not (f.startswith("<svg") and f.rstrip().endswith("</svg>")) or re.search(r"<script|\son\w+\s*=|href|<image|<foreignObject|javascript:|<style", f, re.I): errs.append(f"要点カード svg {n.get('u')}")
     if prev:
         old = {q["id"]: q for q in load(prev)["questions"]}
         new = {q["id"]: q for q in d["questions"]}
@@ -224,14 +229,14 @@ def build(out):
     """公開用のサイトを out に作る。questions.json（正本）を教科ごとに分け、図解 ef は別ファイルにする。
     data/meta.json … 単元一覧・重さ・問題の索引 [id, 教科, 学年, 単元, 難易度, 追加日]
     data/q_<教科>.json … その教科の問題（ef なし）／ data/ef_<教科>.json … {id: ef}
-    data/words.json … 暗記カード／ data/notes.json … 要点カード（notes.json があれば）"""
+    data/words.json … 暗記カード／ data/notes.json … 要点カード（questions.json の "notes"）"""
     import os, shutil
     os.makedirs(out + "/data", exist_ok=True)
     for f in STATIC:
         if os.path.exists(f): shutil.copy(f, out + "/" + f)
     if os.path.isdir("icons"): shutil.copytree("icons", out + "/icons", dirs_exist_ok=True)
     d = load("questions.json")
-    meta = {k: v for k, v in d.items() if k != "questions"}
+    meta = {k: v for k, v in d.items() if k not in ("questions", "notes")}
     meta["files"] = SF
     meta["idx"] = [[q["id"], q["s"], q["g"], q["u"], q["lv"], q.get("d", "")] for q in d["questions"]]
     w = load("words.json")
@@ -243,7 +248,7 @@ def build(out):
         J(qs, f"{out}/data/q_{code}.json")
         J({q["id"]: q["ef"] for q in d["questions"] if q["s"] == s and q.get("ef")}, f"{out}/data/ef_{code}.json")
     J(w, out + "/data/words.json")
-    if os.path.exists("notes.json"): J(load("notes.json"), out + "/data/notes.json")
+    J(d.get("notes", []), out + "/data/notes.json")
     sizes = {f: os.path.getsize(out + "/data/" + f) for f in sorted(os.listdir(out + "/data"))}
     print("build OK", {k: f"{v // 1024}KB" for k, v in sizes.items()})
 
