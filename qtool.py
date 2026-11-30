@@ -7,19 +7,21 @@
   python3 qtool.py wvalidate words.json                    … 単語帳の形式チェック
   python3 qtool.py wmerge words.json wbatch.json           … 単語を結合（id・追加日は自動）
   python3 qtool.py wcount words.json                       … 単語帳ごとの数と不足
+  python3 qtool.py build _site                             … 公開用のサイトを作る（教科ごとに分けたデータ・図解は別ファイル）
 
 1問の形式（t で種類を分ける）
   共通: id(8桁16進・固定), s(教科), g(学年1〜3／社会は分野1地理・2歴史・3公民／0は受験対策),
         u(単元), lv(難易度 1基礎・2標準・3応用), t, q(問題文), e(解説), d(追加日), src(根拠・任意), p(読解の本文・任意), rv(見直し日・任意)
   t="mc"    4択      a(正解), w([誤答3])
   t="num"   数値入力 a(正解の表記), alt([ほかに正解とする表記]・任意), unit(答えの単位・任意)
+  t="listen" リスニング audio(読み上げる英文。会話は「A: … B: …」で1行ずつ改行) a(正解) w([誤答3])  ※問題文 q は日本語の設問
   t="order" 並べ替え a([正しい順の語句])、sep(つなぎ文字 英語は" " 日本語は"")、w は使わない
   fig（任意）: 図の SVG 文字列。<svg viewBox="0 0 300 H" … fill="none" stroke="currentColor"> で始め、
         文字は <text fill="currentColor" stroke="none">。script・on〜属性・href・外部画像は禁止
 """
 import json, sys, secrets, datetime, re, collections
 
-KINDS = {"mc", "num", "order"}
+KINDS = {"mc", "num", "order", "listen"}
 SUBJ = ["数学", "国語", "理科", "社会", "英語"]
 TARGETS = {"濃": 40, "中": 25, "薄": 15}  # 単元の重さ（questions.json の weights）ごとの、1難易度あたりの目安（濃い単元は 基礎・標準・応用 各40＝120問）
 EXAM_TARGET = {2: 100, 3: 100}  # 受験対策は教科ごとに 標準100・応用100
@@ -58,6 +60,10 @@ def check_q(q, units):
         w = q.get("w")
         if not (isinstance(w, list) and len(w) == 3 and len(set(w)) == 3 and q["a"] not in w and all(w)):
             e.append("mc の誤答は重複のない3つ・正解と別")
+    if t == "listen":
+        w = q.get("w")
+        if not q.get("audio"): e.append("listen に audio がない")
+        if not (isinstance(w, list) and len(w) == 3 and len(set(w)) == 3 and q["a"] not in w): e.append("listen の誤答は3つ")
     if t == "num":
         if not isinstance(q["a"], str): e.append("num の a は文字列")
         if "w" in q: e.append("num に w は不要")
@@ -210,6 +216,38 @@ def wcount(p):
         print(f"  {c[k]:4d} / {v['target']}語 {k}")
 
 
+SF = {"数学": "math", "国語": "ja", "理科": "sci", "社会": "soc", "英語": "en"}
+STATIC = ["index.html", "check.html", "manifest.webmanifest", "sw.js", "owl.webp", "owl-96.webp", "owl-face.png", "owl-face-96.png", ".nojekyll"]
+
+
+def build(out):
+    """公開用のサイトを out に作る。questions.json（正本）を教科ごとに分け、図解 ef は別ファイルにする。
+    data/meta.json … 単元一覧・重さ・問題の索引 [id, 教科, 学年, 単元, 難易度, 追加日]
+    data/q_<教科>.json … その教科の問題（ef なし）／ data/ef_<教科>.json … {id: ef}
+    data/words.json … 暗記カード／ data/notes.json … 要点カード（notes.json があれば）"""
+    import os, shutil
+    os.makedirs(out + "/data", exist_ok=True)
+    for f in STATIC:
+        if os.path.exists(f): shutil.copy(f, out + "/" + f)
+    if os.path.isdir("icons"): shutil.copytree("icons", out + "/icons", dirs_exist_ok=True)
+    d = load("questions.json")
+    meta = {k: v for k, v in d.items() if k != "questions"}
+    meta["files"] = SF
+    meta["idx"] = [[q["id"], q["s"], q["g"], q["u"], q["lv"], q.get("d", "")] for q in d["questions"]]
+    w = load("words.json")
+    meta["wver"] = w.get("version", "")
+    J = lambda o, p: open(p, "w", encoding="utf-8").write(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
+    J(meta, out + "/data/meta.json")
+    for s, code in SF.items():
+        qs = [{k: v for k, v in q.items() if k not in ("ef", "rv", "src")} for q in d["questions"] if q["s"] == s]
+        J(qs, f"{out}/data/q_{code}.json")
+        J({q["id"]: q["ef"] for q in d["questions"] if q["s"] == s and q.get("ef")}, f"{out}/data/ef_{code}.json")
+    J(w, out + "/data/words.json")
+    if os.path.exists("notes.json"): J(load("notes.json"), out + "/data/notes.json")
+    sizes = {f: os.path.getsize(out + "/data/" + f) for f in sorted(os.listdir(out + "/data"))}
+    print("build OK", {k: f"{v // 1024}KB" for k, v in sizes.items()})
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "validate":
@@ -224,3 +262,5 @@ if __name__ == "__main__":
         wmerge(sys.argv[2], sys.argv[3])
     if cmd == "wcount":
         wcount(sys.argv[2])
+    if cmd == "build":
+        build(sys.argv[2] if len(sys.argv) > 2 else "_site")

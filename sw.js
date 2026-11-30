@@ -1,6 +1,6 @@
 // はなまる先生 学習アプリ：オフライン対応
 // 画面はキャッシュを先に使って裏で更新。問題データは通信を先に使い、つながらないときだけキャッシュ。
-const VER = "hnm-v3";
+const VER = "hnm-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./owl.webp", "./owl-96.webp", "./owl-face-96.png", "./owl-face.png",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
@@ -10,7 +10,7 @@ self.addEventListener("fetch", e => {
   const req = e.request; if (req.method !== "GET") return;
   const url = new URL(req.url), same = url.origin === location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!same && !font) return;
-  if (same && /\/(questions|words)\.json$/.test(url.pathname)) {
+  if (same && url.pathname.includes("/data/")) {
     e.respondWith(fetch(req, { cache: "no-cache" }).then(r => put(req, r)).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }

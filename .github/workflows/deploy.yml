@@ -1,0 +1,41 @@
+name: 公開（チェック → サイトを作る → 自動テスト → GitHub Pages）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: データの形式チェック
+        run: |
+          python3 qtool.py validate questions.json
+          python3 qtool.py wvalidate words.json
+      - name: 公開用サイトを作る（教科ごとに分けたデータ）
+        run: python3 qtool.py build _site
+      - name: 自動テスト（主な操作）
+        run: |
+          pip install playwright==1.48.0
+          python3 -m playwright install --with-deps chromium
+          python3 tests/smoke.py _site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

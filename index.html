@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#FDF3E1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png">
-<link rel="preload" href="questions.json" as="fetch" crossorigin>
+<link rel="preload" href="data/meta.json" as="fetch" crossorigin>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -110,6 +110,14 @@ header.top .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .flash .m{font-size:clamp(22px,5vw,28px);font-weight:900;color:var(--red)}
 .flash .ex{color:var(--ink2);font-size:15px}
 .say{border:0;background:var(--cream);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:var(--brown)}
+.busy{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 18px;font-weight:700;z-index:20;font-size:14px}
+.listen{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.listen .play{min-height:56px;font-size:17px}
+.script{white-space:pre-wrap;background:var(--card);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
+.note-pts{margin:0;padding-left:1.2em;display:grid;gap:6px}.note-pts li{font-weight:700}
+.unit .np{flex:none;font-size:12px;font-weight:900;border:2px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--cream);color:var(--brown)}
+.today{border:3px solid var(--red)}.today .big2{font-size:22px;font-weight:900;color:var(--red);line-height:1.3}
+.minis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .quiet{display:block;text-align:center;margin:20px auto 0;font-size:14px;color:var(--brown);background:none;border:0;text-decoration:underline;min-height:44px}
 .onb{min-height:70vh;display:flex;align-items:center}.onb .wrap{text-align:center}
 .onb img{width:120px;height:120px;border-radius:50%}
@@ -215,7 +223,7 @@ details.box textarea{width:100%;min-height:90px;border:2px solid var(--line);bor
 {
 /* ===== 設定 ===== */
 const CONFIG = {
-  youtube: "",   // 解説YouTubeチャンネルのURL（決まったら入れる）
+  youtube: "https://www.youtube.com/channel/UCuHJrlbue8PDnQ3cQDlTBsg",   // 解説YouTubeチャンネル
   form: "https://docs.google.com/forms/d/e/1FAIpQLSe0P84fh0bwSCR6feUUX6jHLNe4jgWzNc3Ggl0RPxtcbgA9AQ/viewform",
   line: "https://lin.ee/YH8KpOZ",  // アプリ専用の友だち追加URL（LPとは別。流入経路を分けて数える）
   cfBeacon: ""                     // 利用状況の計測：Cloudflare Web Analytics のトークン（Cookieなし・個人を特定しない）。空なら計測しない
@@ -271,7 +279,27 @@ if (Object.keys(rec.ans).length) rec.onb = 1;
 for (const k in rec.ans) { const a = rec.ans[k]; if (Array.isArray(a)) rec.ans[k] = { c: a[0], n: a[1], l: a[2], lv: a[2] ? 3 : 0, due: a[2] ? 0 : today0() + DAY }; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, onb: rec.onb, last: rec.last, days: rec.days, lv: rec.lv })); } catch (e) {} };
 
-let D = null, W = null, view = "home", st = {};
+let D = null, W = null, NOTES = null, view = "home", st = {};
+/* データは教科ごとに分けて、必要になったときに読む（図解 ef は解答したときに読む） */
+const loaded = {}, efLoaded = {}, pending = {};
+function getJSON(u) { return fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw 0; return r.json(); }); }
+function ensure(subjs) {
+  return Promise.all([...new Set(subjs)].filter(s => !loaded[s]).map(s => pending["q" + s] || (pending["q" + s] = getJSON(`data/q_${D.files[s]}.json`)
+    .then(arr => { for (const q of arr) { if (byId[q.id]) Object.assign(byId[q.id], q); } loaded[s] = 1; }))));
+}
+function ensureEf(s) {
+  if (efLoaded[s] || !D.files[s]) return Promise.resolve();
+  return pending["e" + s] || (pending["e" + s] = getJSON(`data/ef_${D.files[s]}.json`).then(m => { for (const id in m) if (byId[id]) byId[id].ef = m[id]; efLoaded[s] = 1; }).catch(() => { efLoaded[s] = 1; }));
+}
+function loadW() { return pending.w || (pending.w = getJSON("data/words.json").then(j => { W = j; if (["vocab", "deck", "home", "review"].includes(view)) render(); })); }
+function loadNotes() { return pending.n || (pending.n = getJSON("data/notes.json").then(j => { NOTES = j; }).catch(() => { NOTES = []; })); }
+function busyOn(on) { let b = $("#busy"); if (!b) { b = document.createElement("div"); b.id = "busy"; b.className = "busy"; b.textContent = "読みこみ中…"; document.body.appendChild(b); } b.hidden = !on; }
+function startQuiz(o) {
+  const subj = o.list.filter(q => !q.voc).map(q => q.s);
+  busyOn(true);
+  ensure(subj).then(() => { busyOn(false); go("quiz", o); subj.forEach(ensureEf); }).catch(() => { busyOn(false); alertMsg("問題を読みこめませんでした。通信を確かめてもう一度ためしてね。"); });
+}
+function alertMsg(t) { const b = $("#busy") || (busyOn(false), $("#busy")); b.textContent = t; b.hidden = false; setTimeout(() => { b.hidden = true; b.textContent = "読みこみ中…"; }, 2600); }
 const LVN = { 1: "基礎", 2: "標準", 3: "応用" };
 const lvTag = lv => `<span class="lvchip lv${lv}">${LVN[lv]}</span>`;
 const byLv = list => rec.lv ? list.filter(q => q.lv === rec.lv) : list;
@@ -305,6 +333,7 @@ function stat(list) {
 }
 const allQ = () => W ? D.questions.concat(W.words.filter(x => rec.ans["v_" + x.id]).map(x => vq(x, "e2j"))) : D.questions;
 const dueList = () => allQ().filter(q => { const a = rec.ans[q.id]; return a && a.lv < 3 && a.due <= Date.now(); });
+const dueCount = () => Object.entries(rec.ans).filter(([k, a]) => a.lv < 3 && a.due <= Date.now() && (k.startsWith("v_") ? true : byId[k])).length;
 const wrongList = () => allQ().filter(q => { const a = rec.ans[q.id]; return a && a.lv < 3; });
 function weakUnits() {
   const out = [];
@@ -342,10 +371,10 @@ function setTab(t) { document.querySelectorAll("nav.tabs button").forEach(b => {
 function go(v, o) { view = v; st = o || {}; render(); window.scrollTo(0, 0); }
 function render() {
   if (!D) { app.innerHTML = '<div class="wrap sec"><p>読みこみ中…</p></div>'; return; }
-  const n = dueList().length, b = $("#revN"); b.hidden = !n; b.textContent = n;
-  setTab(view === "quiz" ? (st.from || "home") : view === "subject" || view === "range" ? "home" : view === "deck" || view === "cards" ? "vocab" : view);
+  const n = dueCount(), b = $("#revN"); b.hidden = !n; b.textContent = n;
+  setTab(view === "quiz" ? (st.from || "home") : view === "subject" || view === "range" || view === "note" ? "home" : view === "deck" || view === "cards" ? "vocab" : view);
   if (!rec.onb && view === "home") return onboard();
-  ({ home, subject, quiz, review, exam, record, ai, range, vocab, deck, cards })[view]();
+  ({ home, subject, quiz, review, exam, record, ai, range, vocab, deck, cards, note })[view]();
 }
 function ring(r) {
   const R = 28, C = 2 * Math.PI * R;
@@ -354,7 +383,7 @@ function ring(r) {
 }
 
 function home() {
-  const g = rec.grade, w = weakUnits(), due = dueList();
+  const g = rec.grade, w = weakUnits();
   const pool = D.questions.filter(q => q.g === g || q.g === 0);
   const newest = pool.reduce((m, q) => q.d > m ? q.d : m, "");
   const fresh = pool.filter(q => q.d === newest);
@@ -375,35 +404,37 @@ function home() {
       <p>1日1単元、5分だけ。正解するたびに、はなまるがつくよ。</p>
       ${grades}</div>
   </div></section>`;
-  app.innerHTML = `${hero}
-  ${L ? `<div class="wrap" style="padding-top:14px"><div class="card cont"><h3>続きから</h3><p>${esc(L.s)}／${esc(gl(L.s, L.g))}・${esc(L.u)}（${stat(qs(L.s, L.g, L.u)).seen}/${qs(L.s, L.g, L.u).length}問）</p>
-    <div class="act"><button class="pill yel" id="contBtn" style="min-height:48px;font-size:16px">続きを解く</button></div></div></div>` : ""}
-  <div class="wrap"><div class="subs">
+  const dc = dueCount();
+  const subs = `<div class="wrap"><div class="subs">
     ${SUBJ.map(s => { const x = stat(isSoc(s) ? D.questions.filter(q => q.s === s && q.g > 0) : qs(s, g)); return `<button class="sub" data-sub="${s}">
       <svg viewBox="0 0 68 68" fill="none" stroke-linecap="round" stroke-linejoin="round">${ring(x.seen / Math.max(x.n, 1))}<g style="stroke:var(--${s});color:var(--${s})" transform="translate(9 9) scale(.74)">${ICON[s]}</g></svg>
       <b>${s}</b><span>${isSoc(s) ? "全分野" : "中" + g}・${x.seen}/${x.n}問</span></button>`; }).join("")}
-  </div></div>
+  </div></div>`;
+  const yt = CONFIG.youtube ? `<a class="pill soft" href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener">▶ 解説のYouTube</a>` : "";
+  const todayLine = `${esc(tq.s)}／${esc(gl(tq.s, tq.g))}${tq.g ? "・" + esc(tq.u) : ""}`;
+  let todo;
+  if (dc) todo = { h: `はなまる復習 ${dc}問`, p: "前にまちがえた問題を、もう一度。3回正解したら卒業だよ。", b: "復習する", id: "todoRev" };
+  else if (L) todo = { h: `続きから：${L.s}・${L.u}`, p: `${gl(L.s, L.g)}・${stat(qs(L.s, L.g, L.u)).seen}/${qs(L.s, L.g, L.u).length}問を解いたよ。`, b: "続きを解く", id: "contBtn" };
+  else todo = { h: "今日の1問", p: todayLine, b: "解いてみる", id: "todayBtn" };
+  app.innerHTML = back ? `${hero}
+  <div class="wrap" style="padding-top:12px"><div class="card today"><span class="note">今日やること</span><div class="big2">${esc(todo.h)}</div><p>${esc(todo.p)}</p>
+    <div class="act"><button class="pill yel" id="${todo.id}" style="min-height:50px;font-size:16px">${todo.b}</button></div>
+    <div class="minis">${todo.id !== "todayBtn" ? `<button class="pill soft" id="todayBtn">今日の1問</button>` : ""}${todo.id !== "contBtn" && L ? `<button class="pill soft" id="contBtn">続きから</button>` : ""}<button class="pill soft" data-go="vocab">暗記カード</button><button class="pill soft" data-go="exam">受験対策</button>${yt}</div></div></div>
+  ${subs}
+  ${w.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><div class="card"><h3>キミの苦手</h3><p>正答率60%未満の単元が${w.length}つあるよ。</p><ul style="margin:0;padding-left:20px">${w.slice(0, 3).map(x => `<li>${esc(x.s)}・${esc(x.u)}（${pct(x.rate)}）</li>`).join("")}</ul><div class="act"><button class="pill soft" data-go="record">記録を見る</button></div></div></div></section>` : ""}`
+  : `${hero}${subs}
   <section class="band sec"><div class="wrap"><div class="cards">
-    <div class="card ${due.length ? "review" : ""}"><h3>はなまる復習</h3>
-      ${due.length ? `<div class="count">${due.length}<small>問</small></div><p>前にまちがえた問題を、もう一度。3回正解したら、はなまる卒業だよ。</p><div class="act"><button class="pill yel" data-go="review" style="min-height:48px;font-size:16px">復習する</button></div>`
-        : `<p>まちがえた問題は、1日後・3日後・7日後にもう一度出てくるよ。いまは今日の復習はありません。</p>`}</div>
-    <div class="card"><h3>今日の1問</h3><p>${esc(tq.s)}／${esc(gl(tq.s, tq.g))}${tq.g ? "・" + esc(tq.u) : ""}</p>
-      <p style="color:var(--ink);font-weight:700">${esc(Array.isArray(tq.q) ? "" : tq.q)}</p><div class="act"><button class="pill soft" id="todayBtn">解いてみる</button></div></div>
-    <div class="card"><h3>暗記カード</h3><p>英単語・古文単語・漢字・公式・理科と社会の用語。カードでおぼえて、4択でたしかめよう。</p>
-      <div class="act"><button class="pill soft" data-go="vocab">単語帳を開く</button></div></div>
-    <div class="card"><h3>高校受験対策演習</h3><p>5教科ミックスの10問。中1〜中3がまざった、入試レベルの問題だよ。</p>
-      <div class="act"><button class="pill soft" data-go="exam">受験対策を始める</button></div></div>
-  </div></div></section>
-  <section class="sec"><div class="wrap"><div class="cards">
+    <div class="card"><h3>今日の1問</h3><p>${todayLine}</p><div class="act"><button class="pill yel" id="todayBtn" style="min-height:48px;font-size:16px">解いてみる</button></div></div>
+    <div class="card"><h3>暗記カード</h3><p>英単語・古文単語・漢字・公式・理科と社会の用語。カードでおぼえて、4択でたしかめよう。</p><div class="act"><button class="pill soft" data-go="vocab">単語帳を開く</button></div></div>
+    <div class="card"><h3>高校受験対策演習</h3><p>5教科ミックスの10問。中1〜中3がまざった、入試レベルの問題だよ。</p><div class="act"><button class="pill soft" data-go="exam">受験対策を始める</button></div></div>
     <div class="card"><div class="yt"><div class="play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg></div>
-      <div><h3>解説のYouTubeはこちら</h3><p>単元ごとの解説動画を、毎週ふやしています。</p></div></div>
-      <div class="act">${CONFIG.youtube ? `<a class="pill soft" href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener">YouTubeを開く</a>` : `<button class="pill soft" disabled>YouTubeを開く</button><span class="note">チャンネルURLは設定待ち</span>`}</div></div>
-    ${w.length ? `<div class="card"><h3>キミの苦手</h3><p>正答率60%未満の単元が${w.length}つあるよ。</p><ul style="margin:0;padding-left:20px">${w.slice(0, 3).map(x => `<li>${esc(x.s)}・${esc(x.u)}（${pct(x.rate)}）</li>`).join("")}</ul><div class="act"><button class="pill soft" data-go="record">記録を見る</button></div></div>` : ""}
+      <div><h3>解説のYouTubeはこちら</h3><p>単元ごとの解説動画を、ふやしていきます。</p></div></div><div class="act">${yt}</div></div>
   </div></div></section>`;
+  if ($("#todoRev")) $("#todoRev").onclick = () => go("review");
   app.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.grade; save(); render(); });
   app.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => go("subject", { s: b.dataset.sub }));
-  $("#todayBtn").onclick = () => go("quiz", { list: [tq], title: "今日の1問" });
-  if (L) $("#contBtn").onclick = () => go("quiz", { list: pick(qs(L.s, L.g, L.u), SESSION), title: `${L.s}・${L.u}`, s: L.s, g: L.g, u: L.u });
+  $("#todayBtn").onclick = () => startQuiz({ list: [tq], title: "今日の1問" });
+  if (L && $("#contBtn")) $("#contBtn").onclick = () => startQuiz({ list: pick(qs(L.s, L.g, L.u), SESSION), title: `${L.s}・${L.u}`, s: L.s, g: L.g, u: L.u });
 }
 
 function onboard() {
@@ -412,6 +443,19 @@ function onboard() {
     <div class="grades" role="group" aria-label="学年" style="margin-top:20px">${[1, 2, 3].map(n => `<button class="chip" data-og="${n}">中${n}</button>`).join("")}</div>
     <p class="note" style="margin-top:18px">あとからホームでいつでも変えられるよ。</p></div></section>`;
   app.querySelectorAll("[data-og]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.og; rec.onb = 1; save(); render(); });
+}
+
+function note() {
+  const { s, g, u } = st, n = noteOf(s, g, u);
+  if (!n) return go("subject", { s });
+  app.innerHTML = `<div class="wrap">
+    <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>${esc(u)}の要点</h1><div class="grow"></div><button class="pill soft" id="nback">← もどる</button></div>
+    <p style="color:var(--brown);margin-top:0">${esc(s)}／${esc(gl(s, g))}。問題を解く前に、ここをおさえよう。</p>
+    <div class="qbox"><div class="efig" style="max-width:560px;margin:0 auto 14px" role="img" aria-label="${esc(u + "の要点：" + n.pts.join("。"))}"><b>板書</b>${n.svg}</div>
+      <ul class="note-pts">${n.pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+      <div class="row"><button class="pill yel" id="ngo" style="min-height:50px;font-size:16px">この単元の問題を解く</button>${CONFIG.youtube ? `<a class="pill soft" href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener">▶ 解説のYouTube</a>` : ""}</div></div></div>`;
+  $("#nback").onclick = () => go("subject", { s });
+  $("#ngo").onclick = () => { const l = byLv(qs(s, g, u)); startQuiz({ list: pick(l.length ? l : qs(s, g, u), SESSION), title: `${s}・${u}`, s, g, u }); };
 }
 
 function range() {
@@ -425,10 +469,12 @@ function range() {
   const boxes = [...app.querySelectorAll(".rangel input")];
   app.querySelector(".rangel").onchange = () => { $("#rgo").disabled = !boxes.some(b => b.checked); };
   $("#rback").onclick = () => go("subject", { s });
-  $("#rgo").onclick = () => { const us = boxes.filter(b => b.checked).map(b => b.value); go("quiz", { list: pick(byLv(D.questions.filter(q => q.s === s && q.g === g && us.includes(q.u))), 20), title: `${s} テスト範囲（${us.length}単元）`, from: "home" }); };
+  $("#rgo").onclick = () => { const us = boxes.filter(b => b.checked).map(b => b.value); startQuiz({ list: pick(byLv(D.questions.filter(q => q.s === s && q.g === g && us.includes(q.u))), 20), title: `${s} テスト範囲（${us.length}単元）`, from: "home" }); };
 }
 
+const noteOf = (s, g, u) => NOTES && NOTES.find(n => n.s === s && n.g === g && n.u === u);
 function subject() {
+  if (NOTES === null) loadNotes().then(() => { if (view === "subject") render(); });
   const s = st.s, g = gOf(s), keys = Object.keys(D.units[s]).map(Number);
   const units = D.units[s][String(g)].filter(u => qs(s, g, u).length);
   const hidden = D.units[s][String(g)].length - units.length;
@@ -439,15 +485,17 @@ function subject() {
     <ul class="units">${units.map(u => {
       const x = stat(byLv(qs(s, g, u)));
       const tag = x.rate == null ? "" : x.rate < 0.6 && x.tries >= 5 ? '<span class="tag weak">苦手</span>' : x.rate >= 0.8 && x.seen === x.n ? '<span class="tag good">はなまる</span>' : "";
-      if (!x.n) return `<li><button class="unit" data-u="${esc(u)}" style="opacity:.6"><span class="nm">${esc(u)}<small>${LVN[rec.lv]}の問題は準備中（タップでほかの難易度を解く）</small></span></button></li>`;
-      return `<li><button class="unit" data-u="${esc(u)}"><span class="nm">${esc(u)}<small>${x.seen}/${x.n}問・正答率 ${pct(x.rate)}</small></span>${tag}<span class="meter"><i style="width:${(x.rate || 0) * 100}%;background:${meterColor(x.rate)}"></i></span></button></li>`;
+      const nb = noteOf(s, g, u) ? `<button class="np" data-note="${esc(u)}" aria-label="${esc(u)}の要点">要点</button>` : "";
+      if (!x.n) return `<li style="display:flex;gap:8px;align-items:center"><button class="unit" data-u="${esc(u)}" style="opacity:.6"><span class="nm">${esc(u)}<small>${LVN[rec.lv]}の問題は準備中（タップでほかの難易度を解く）</small></span></button>${nb}</li>`;
+      return `<li style="display:flex;gap:8px;align-items:center"><button class="unit" data-u="${esc(u)}"><span class="nm">${esc(u)}<small>${x.seen}/${x.n}問・正答率 ${pct(x.rate)}</small></span>${tag}<span class="meter"><i style="width:${(x.rate || 0) * 100}%;background:${meterColor(x.rate)}"></i></span></button>${nb}</li>`;
     }).join("")}</ul>
     <div class="row"><button class="pill line" id="toRange" style="min-height:48px">テスト範囲をえらんで解く</button></div>
     <p class="note">${hidden ? `ほかに${hidden}つの単元を準備中。` : ""}問題は毎日ふえていきます。</p></div>`;
   $("#toRange").onclick = () => go("range", { s });
+  app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => go("note", { s, g, u: b.dataset.note }));
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { if (isSoc(s)) rec.field = +b.dataset.g; else rec.grade = +b.dataset.g; save(); render(); });
   bindLv();
-  app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const l = byLv(qs(s, g, b.dataset.u)); go("quiz", { list: pick(l.length ? l : qs(s, g, b.dataset.u), SESSION), title: `${s}・${b.dataset.u}${rec.lv ? "（" + LVN[rec.lv] + "）" : ""}`, s, g, u: b.dataset.u }); });
+  app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const l = byLv(qs(s, g, b.dataset.u)); startQuiz({ list: pick(l.length ? l : qs(s, g, b.dataset.u), SESSION), title: `${s}・${b.dataset.u}${rec.lv ? "（" + LVN[rec.lv] + "）" : ""}`, s, g, u: b.dataset.u }); });
 }
 
 function record1(q, ok) {
@@ -461,11 +509,11 @@ function record1(q, ok) {
 }
 
 function quiz() {
-  if (st.i == null) { st.i = 0; st.right = 0; st.t0 = Date.now(); st.res = null; st.order = st.list.map(q => q.t === "mc" ? shuffle([q.a, ...q.w]) : q.t === "order" ? shuffle(q.a.map((t, i) => i)) : null); st.picked = []; st.inp = ""; }
+  if (st.i == null) { st.i = 0; st.right = 0; st.t0 = Date.now(); st.res = null; st.order = st.list.map(q => q.t === "mc" || q.t === "listen" ? shuffle([q.a, ...q.w]) : q.t === "order" ? shuffle(q.a.map((t, i) => i)) : null); st.picked = []; st.inp = ""; }
   if (st.i >= st.list.length) return result();
   const q = st.list[st.i], ord = st.order[st.i], done = st.res != null;
   let body = "";
-  if (q.t === "mc") body = `<div class="choices">${ord.map((c, k) => {
+  if (q.t === "mc" || q.t === "listen") body = `${q.t === "listen" ? `<div class="listen"><button class="pill yel play" id="play">▶ 音声を聞く</button><button class="pill soft" id="slow">ゆっくり</button>${"speechSynthesis" in window ? "" : '<span class="note">この端末では読み上げが使えません</span>'}</div>` : ""}<div class="choices">${ord.map((c, k) => {
       const cls = !done ? "" : c === q.a ? "ok" : c === st.res.v ? "ng" : "";
       return `<button class="ch ${cls}" data-c="${k}" ${done ? "disabled" : ""}><span class="k">${"アイウエ"[k]}</span><span>${esc(c)}</span></button>`; }).join("")}</div>`;
   if (q.t === "num") body = `<form class="numin" id="numf"><input id="numv" inputmode="decimal" autocomplete="off" aria-label="答え" value="${esc(st.inp)}" ${done ? "disabled" : ""} placeholder="答えを入力">${q.unit ? `<span class="u">${esc(q.unit)}</span>` : ""}
@@ -479,16 +527,16 @@ function quiz() {
       <div class="qmeta"><span>${q.voc ? esc(q.u) : esc(q.s) + "／" + esc(gl(q.s, q.g)) + (q.g ? "・" + esc(q.u) : "")}${q.voc ? "" : lvTag(q.lv)}</span><span>${st.i + 1} / ${st.list.length}問</span></div>
       <div class="prog"><i style="width:${st.i / st.list.length * 100}%"></i></div>
       ${q.p ? `<div class="passage">${esc(q.p)}</div>` : ""}
-      ${q.fig ? `<div class="figure">${q.fig}</div>` : ""}
+      ${q.fig ? `<div class="figure" role="img" aria-label="${esc("問題の図：" + q.q)}">${q.fig}</div>` : ""}
       ${q.voc && W.decks[q.voc.deck].lang === "en" && done ? `<button class="say" id="sayB">🔊 ${esc(q.voc.w)}</button>` : ""}
       <div class="qtext">${esc(q.q)}</div>${body}
-      ${done ? `<div class="fb ${st.res.ok ? "ok" : ""}" style="flex-wrap:wrap">${st.res.ok ? HANAMARU : ""}<div><b>${st.res.ok ? "はなまる！" : "おしい！ 正解は「" + esc(ansText(q)) + "」"}</b><p style="margin:4px 0 0">${esc(q.e)}</p>${q.ef ? `<div class="efig"><b>図解</b>${q.ef}</div>` : ""}${st.res.ok ? "" : '<p class="note" style="margin:6px 0 0">この問題は「はなまる復習」で明日もう一度出るよ。</p>'}</div></div>
+      ${done ? `<div class="fb ${st.res.ok ? "ok" : ""}" style="flex-wrap:wrap">${st.res.ok ? HANAMARU : ""}<div><b>${st.res.ok ? "はなまる！" : "おしい！ 正解は「" + esc(ansText(q)) + "」"}</b><p style="margin:4px 0 0">${esc(q.e)}</p>${q.ef ? `<div class="efig" role="img" aria-label="${esc("図解：" + q.e)}"><b>図解</b>${q.ef}</div>` : q.voc || efLoaded[q.s] ? "" : '<p class="note" id="efwait">図解を読みこみ中…</p>'}${q.t === "listen" ? `<div class="script"><b>音声の英文</b>\n${esc(q.audio)}</div>` : ""}${st.res.ok ? "" : '<p class="note" style="margin:6px 0 0">この問題は「はなまる復習」で明日もう一度出るよ。</p>'}</div></div>
         <div class="row"><button class="pill yel" id="next" style="min-height:50px;font-size:16px">${st.i + 1 < st.list.length ? "次の問題へ" : "結果を見る"}</button>${aiReady ? '<button class="pill line" id="askAI" style="min-height:50px">AIにくわしく聞く</button>' : ""}</div>` : ""}
     </div></div>`;
   const answer = (ok, v) => { st.res = { ok, v }; if (ok) st.right++; record1(q, ok); render(); };
   $("#quit").onclick = () => st.s ? go("subject", { s: st.s }) : go(st.from || "home");
   if (!done) {
-    if (q.t === "mc") app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const v = ord[+b.dataset.c]; answer(v === q.a, v); });
+    if (q.t === "mc" || q.t === "listen") app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const v = ord[+b.dataset.c]; answer(v === q.a, v); });
     if (q.t === "num") { const f = $("#numf"); f.onsubmit = e => { e.preventDefault(); const v = $("#numv").value.trim(); if (!v) return; st.inp = v; answer(judgeNum(q, v), v); }; }
     if (q.t === "order") {
       app.querySelectorAll("[data-tok]").forEach(b => b.onclick = () => { st.picked.push(+b.dataset.tok); render(); });
@@ -501,6 +549,11 @@ function quiz() {
     $("#next").onclick = () => { st.i++; st.res = null; st.picked = []; st.inp = ""; render(); window.scrollTo(0, 0); };
     if (aiReady) $("#askAI").onclick = () => go("ai", { seed: `この問題がよくわかりません。\n${q.p ? "本文：" + q.p + "\n" : ""}問題：${q.q}\n${q.t === "mc" ? "選択肢：" + ord.join("／") + "\n" : ""}正解：${ansText(q)}\n私の答え：${st.res.v}` });
   }
+  if (q.t === "listen") {
+    const say = rate => { try { speechSynthesis.cancel(); for (const line of q.audio.split("\n")) { const u = new SpeechSynthesisUtterance(line.replace(/^[A-Z][a-z]*:\s*/, "")); u.lang = "en-US"; u.rate = rate; speechSynthesis.speak(u); } } catch (e) {} };
+    if ($("#play")) { $("#play").onclick = () => say(.9); $("#slow").onclick = () => say(.65); }
+  }
+  if (done && !q.voc && !efLoaded[q.s]) ensureEf(q.s).then(() => { if (view === "quiz" && st.list[st.i] === q) render(); });
   if (q.t === "num" && !done) setTimeout(() => { const i = $("#numv"); if (i && matchMedia("(pointer:fine)").matches) i.focus(); }, 0);
 }
 
@@ -516,11 +569,12 @@ function result() {
   </section>
   ${weak && st.u ? `<section class="sec">${ctaBox(`「${esc(st.u)}」を先生と1対1で`, "ひとりでつまずいたところを、先生がキミのペースでわかるまで教えます。おうちの人と一緒でも、キミだけでも申し込めます。", st.s + "・" + gl(st.s, st.g) + "・" + st.u)}</section>` : ""}
   </div>`;
-  $("#again").onclick = () => st.s ? go("quiz", { list: pick(qs(st.s, st.g, st.u), SESSION), title: st.title, s: st.s, g: st.g, u: st.u }) : go("quiz", Object.assign({}, st, { list: shuffle(st.list), i: null }));
+  $("#again").onclick = () => st.s ? startQuiz({ list: pick(qs(st.s, st.g, st.u), SESSION), title: st.title, s: st.s, g: st.g, u: st.u }) : startQuiz(Object.assign({}, st, { list: shuffle(st.list), i: null }));
   $("#home2").onclick = () => st.s ? go("subject", { s: st.s }) : go(st.from || "home");
 }
 
 function review() {
+  if (!W && Object.entries(rec.ans).some(([k, a]) => k.startsWith("v_") && a.lv < 3)) { loadW(); }
   const due = dueList(), wrong = wrongList();
   const later = wrong.filter(q => rec.ans[q.id].due > Date.now());
   const next = later.reduce((m, q) => Math.min(m, rec.ans[q.id].due), Infinity);
@@ -533,12 +587,12 @@ function review() {
       <div class="card"><h3>復習中の問題</h3><div class="count">${wrong.length}<small>問</small></div><p>まだ卒業していない問題の数だよ。</p>
         ${wrong.length ? `<div class="act"><button class="pill soft" id="rvAll">いますぐ全部やり直す</button></div>` : ""}</div>
     </div></div></section>`;
-  if (due.length) $("#rv").onclick = () => go("quiz", { list: shuffle(due).slice(0, 20), title: "はなまる復習", from: "review" });
-  if (wrong.length) $("#rvAll").onclick = () => go("quiz", { list: shuffle(wrong).slice(0, 20), title: "まちがえた問題のやり直し", from: "review" });
+  if (due.length) $("#rv").onclick = () => startQuiz({ list: shuffle(due).slice(0, 20), title: "はなまる復習", from: "review" });
+  if (wrong.length) $("#rvAll").onclick = () => startQuiz({ list: shuffle(wrong).slice(0, 20), title: "まちがえた問題のやり直し", from: "review" });
 }
 
 function vocab() {
-  if (!W) { app.innerHTML = '<div class="wrap sec"><p>単語帳を読みこみ中…</p></div>'; return; }
+  if (!W) { app.innerHTML = '<div class="wrap sec"><p>単語帳を読みこみ中…</p></div>'; loadW(); return; }
   const decks = Object.entries(W.decks);
   const one = ([k, v]) => {
       const ws = W.words.filter(x => x.deck === k), done = ws.filter(x => { const a = rec.ans["v_" + x.id]; return a && a.lv >= 3; }).length;
@@ -551,6 +605,7 @@ function vocab() {
   app.querySelectorAll("[data-deck]").forEach(b => b.onclick = () => go("deck", { k: b.dataset.deck }));
 }
 function deck() {
+  if (!W) { loadW(); app.innerHTML = '<div class="wrap sec"><p>読みこみ中…</p></div>'; return; }
   const k = st.k, dk = W.decks[k], fr = FRONT[dk.lang], ws = W.words.filter(x => x.deck === k);
   const list = dir => pick(ws.map(x => vq(x, dir)), 20);
   app.innerHTML = `<div class="wrap">
@@ -561,8 +616,8 @@ function deck() {
       <div class="card"><h3>4択テスト</h3><p>${dk.lang === "kanji" ? "読み" : "意味"}を答える／${fr}を答える、の2通り。</p><div class="act"><button class="pill soft" id="t1">${dk.lang === "kanji" ? "読み" : "意味"}を答える</button><button class="pill soft" id="t2">${fr}を答える</button></div></div>
     </div></div>`;
   $("#cB").onclick = () => go("cards", { k, list: pick(ws.map(x => vq(x, dk.flip ? "j2e" : "e2j")), 20), i: 0, flip: false, ok: 0 });
-  $("#t1").onclick = () => go("quiz", { list: list("e2j"), title: k + "（意味）", from: "vocab" });
-  $("#t2").onclick = () => go("quiz", { list: list("j2e"), title: k + `（${fr}）`, from: "vocab" });
+  $("#t1").onclick = () => startQuiz({ list: list("e2j"), title: k + "（意味）", from: "vocab" });
+  $("#t2").onclick = () => startQuiz({ list: list("j2e"), title: k + `（${fr}）`, from: "vocab" });
 }
 function cards() {
   const n = st.list.length;
@@ -602,8 +657,8 @@ function exam() {
       ${SUBJ.map(s => { const x = stat(pool.filter(q => q.s === s)); return `<div class="card"><h3>${s}</h3><p>${x.n}問・正答率 ${pct(x.rate)}</p><div class="act"><button class="pill soft" data-ex="${s}">${s}だけ解く</button></div></div>`; }).join("")}
     </div></div></section>`;
   bindLv();
-  $("#mix").onclick = () => pool.length && go("quiz", { list: pick(pool, SESSION), title: "受験対策 5教科ミックス", from: "exam" });
-  app.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => go("quiz", { list: pick(pool.filter(q => q.s === b.dataset.ex), SESSION), title: "受験対策 " + b.dataset.ex, from: "exam" }));
+  $("#mix").onclick = () => pool.length && startQuiz({ list: pick(pool, SESSION), title: "受験対策 5教科ミックス", from: "exam" });
+  app.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => startQuiz({ list: pick(pool.filter(q => q.s === b.dataset.ex), SESSION), title: "受験対策 " + b.dataset.ex, from: "exam" }));
 }
 
 function record() {
@@ -629,7 +684,7 @@ function record() {
       <textarea id="exp" readonly></textarea><div class="row" style="margin-top:8px"><button class="pill soft" id="cpy">コードをコピー</button></div>
       <textarea id="imp" placeholder="新しい端末では、ここにコードを貼りつけ"></textarea><div class="row" style="margin-top:8px"><button class="pill soft" id="load">貼りつけたコードで引き継ぐ</button><span class="note" id="impMsg"></span></div>
     </details>${w.length ? "" : `<button class="quiet" data-req="">先生に勉強のことを相談したいときは、こちら（無料ZOOM相談）</button>`}</section></div>`;
-  app.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { const [s, g, u] = b.dataset.re.split("|"); go("quiz", { list: pick(qs(s, +g, u), SESSION), title: `${s}・${u}`, s, g: +g, u, from: "record" }); });
+  app.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { const [s, g, u] = b.dataset.re.split("|"); startQuiz({ list: pick(qs(s, +g, u), SESSION), title: `${s}・${u}`, s, g: +g, u, from: "record" }); });
   const code = "HNM1." + btoa(unescape(encodeURIComponent(JSON.stringify({ ans: rec.ans, grade: rec.grade, field: rec.field, days: rec.days, last: rec.last }))));
   $("#exp").value = code;
   $("#cpy").onclick = async () => { try { await navigator.clipboard.writeText(code); $("#cpy").textContent = "コピーしました"; } catch (e) { $("#exp").select(); $("#cpy").textContent = "選択したので長押しでコピー"; } };
@@ -717,8 +772,11 @@ document.addEventListener("click", e => {
 
 /* ===== 起動 ===== */
 render();
-fetch("words.json", { cache: "no-cache" }).then(r => r.json()).then(j => { W = j; if (D) render(); }).catch(() => {});
-fetch("questions.json", { cache: "no-cache" }).then(r => r.json()).then(j => { D = j; for (const q of D.questions) byId[q.id] = q; render(); })
+fetch("data/meta.json", { cache: "no-cache" }).then(r => r.json()).then(j => {
+  D = j; D.questions = j.idx.map(([id, s, g, u, lv, d]) => ({ id, s, g, u, lv, d })); delete D.idx;
+  for (const q of D.questions) byId[q.id] = q; render();
+  if (Object.keys(rec.ans).some(k => k.startsWith("v_"))) loadW();
+})
   .catch(() => { app.innerHTML = '<div class="wrap sec"><p>問題を読みこめませんでした。ページを開き直してください。</p></div>'; });
 (async () => {
   for (let i = 0; i < 15 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 200));

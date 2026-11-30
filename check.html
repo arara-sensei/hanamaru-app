@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>抜き取りチェック｜はなまる先生</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 先生用：問題の抜き取りチェック。生徒には案内しないページ */
+:root{--bg:#FDF3E1;--card:#fff;--ink:#3E2215;--brown:#6B3A26;--line:#EBD6B3;--red:#B5452A;--ok:#3E8E4F;--yel:#F7C948}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Zen Maru Gothic",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0;color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:12px;position:sticky;top:0;z-index:2;box-shadow:0 2px 0 var(--line)}
+select,button,textarea{font:inherit;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#fff;padding:4px 10px}
+button.p{background:var(--yel);border-color:var(--yel);font-weight:900}
+.q{background:var(--card);border-radius:14px;padding:14px;margin:12px 0;border:2px solid transparent}
+.q.ng{border-color:var(--red)}.q.okk{border-color:var(--ok)}
+.meta{font-size:12px;color:var(--brown)}
+.qt{font-weight:900;margin:6px 0}
+.passage{background:#FFF6E5;border-radius:10px;padding:8px 10px;white-space:pre-wrap;font-size:14px}
+.ans{color:var(--ok);font-weight:900}.wr{color:var(--brown)}
+svg{max-width:360px;width:100%;height:auto;display:block;margin:6px 0}
+svg .hl{stroke:var(--red)}svg text.hl{fill:var(--red);stroke:none}svg .sub{stroke:var(--brown)}svg text.sub{fill:var(--brown);stroke:none}svg .mk{fill:var(--yel);stroke:none;opacity:.55}svg .ok{stroke:var(--ok)}svg text.ok{fill:var(--ok);stroke:none}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+textarea{width:100%;min-height:120px;font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>抜き取りチェック（先生用）</h1>
+<p>教科・難易度を選んで「30問を抜き出す」。気になる問題は「要修正」を押してメモを書き、最後に下の「Claudeに送る文」をコピーして、Claude のトークに貼りつけてください（問題IDで直します）。</p>
+<div class="bar">
+  <select id="s"><option value="">全教科</option></select>
+  <select id="lv"><option value="">全難易度</option><option value="1">基礎</option><option value="2">標準</option><option value="3">応用</option></select>
+  <select id="nw"><option value="">全期間</option><option value="7">最近7日に追加</option></select>
+  <button class="p" id="go">30問を抜き出す</button><span id="info"></span>
+</div>
+<div id="list"></div>
+<h2>Claudeに送る文</h2>
+<textarea id="out" readonly></textarea>
+<div class="btns"><button id="cp">コピー</button></div>
+</div>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LV = {1:"基礎",2:"標準",3:"応用"};
+let meta, Q = [], marks = {};
+const $ = s => document.querySelector(s);
+fetch("data/meta.json").then(r => r.json()).then(async m => {
+  meta = m;
+  for (const s in m.files) $("#s").insertAdjacentHTML("beforeend", `<option>${s}</option>`);
+  const all = await Promise.all(Object.entries(m.files).map(async ([s, f]) => {
+    const [q, e] = await Promise.all([fetch(`data/q_${f}.json`).then(r => r.json()), fetch(`data/ef_${f}.json`).then(r => r.json())]);
+    q.forEach(x => { if (e[x.id]) x.ef = e[x.id]; }); return q;
+  }));
+  Q = all.flat(); $("#info").textContent = `全${Q.length}問`;
+});
+function pick() {
+  const s = $("#s").value, lv = $("#lv").value, nw = $("#nw").value;
+  const lim = nw ? new Date(Date.now() - nw * 864e5).toISOString().slice(0, 10) : "";
+  let c = Q.filter(q => (!s || q.s === s) && (!lv || q.lv == lv) && (!lim || (q.d || "") >= lim));
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+  c = c.slice(0, 30); marks = {};
+  $("#list").innerHTML = c.map(q => {
+    const ans = q.t === "order" ? q.a.join(q.sep) : q.a + (q.unit ? " " + q.unit : "");
+    return `<div class="q" id="q_${q.id}"><div class="meta">ID ${q.id}｜${esc(q.s)}・${q.g ? "中" + q.g : "受験対策"}・${esc(q.u)}｜${LV[q.lv]}｜${q.t}${q.d ? "｜追加 " + q.d : ""}</div>
+      ${q.p ? `<div class="passage">${esc(q.p)}</div>` : ""}${q.fig || ""}${q.audio ? `<div class="passage">🔊 ${esc(q.audio)}</div>` : ""}
+      <div class="qt">${esc(q.q)}</div>
+      <div class="ans">正解：${esc(ans)}${q.alt ? "（ほか " + esc(q.alt.join("・")) + "）" : ""}</div>
+      ${q.w ? `<div class="wr">誤答：${q.w.map(esc).join("／")}</div>` : ""}
+      <div>解説：${esc(q.e)}</div>${q.ef || ""}
+      <div class="btns"><button data-ok="${q.id}">OK</button><button data-ng="${q.id}">要修正</button><input data-memo="${q.id}" placeholder="どこがおかしい？" style="flex:1;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:4px 8px" hidden></div></div>`;
+  }).join("");
+  document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { marks[b.dataset.ok] = { ok: 1 }; $("#q_" + b.dataset.ok).className = "q okk"; $(`[data-memo="${b.dataset.ok}"]`).hidden = true; out(); });
+  document.querySelectorAll("[data-ng]").forEach(b => b.onclick = () => { marks[b.dataset.ng] = { ok: 0, m: "" }; $("#q_" + b.dataset.ng).className = "q ng"; const i = $(`[data-memo="${b.dataset.ng}"]`); i.hidden = false; i.focus(); out(); });
+  document.querySelectorAll("[data-memo]").forEach(i => i.oninput = () => { marks[i.dataset.memo].m = i.value; out(); });
+  out();
+}
+function out() {
+  const ng = Object.entries(marks).filter(([, v]) => !v.ok), ok = Object.values(marks).filter(v => v.ok).length;
+  $("#out").value = `【はなまる先生アプリ 抜き取りチェック】OK ${ok}問・要修正 ${ng.length}問\n` + ng.map(([id, v]) => `- ${id}：${v.m || "（メモなし）"}`).join("\n");
+}
+$("#go").onclick = pick;
+$("#cp").onclick = async () => { try { await navigator.clipboard.writeText($("#out").value); $("#cp").textContent = "コピーしました"; } catch (e) { $("#out").select(); } };
+}
+</script>
+</body>
+</html>
