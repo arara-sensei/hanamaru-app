@@ -112,7 +112,7 @@ header.top .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .say{border:0;background:var(--cream);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:var(--brown)}
 .busy{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 18px;font-weight:700;z-index:20;font-size:14px}
 .listen{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
-.listen .play{min-height:56px;font-size:17px}
+.listen .play{min-height:56px;font-size:17px}.listen .pill.on{outline:3px solid var(--org);outline-offset:2px}.listen .pill{touch-action:manipulation;position:relative;z-index:1}
 .script{white-space:pre-wrap;background:var(--card);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
 .note-pts{margin:0;padding-left:1.2em;display:grid;gap:6px}.note-pts li{font-weight:700}
 .np{flex:none;white-space:nowrap;min-height:44px;font-size:12px;font-weight:900;border:2px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--cream);color:var(--brown)}
@@ -334,7 +334,36 @@ function vq(x, dir) {
   return { id: "v_" + x.id, s: dk.s || "英語", g: dk.g, u: x.deck, lv: 1, t: "mc", voc: x, q: tpl,
     a: x[key], w, e: x.ex ? `${x.w}：${x.m}。例）${x.ex}${x.exj ? "（" + x.exj + "）" : ""}` : `${x.w}：${x.m}` };
 }
-function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+/* 英語の読み上げ：リスニング問題は録音した音声（audio/）を流す。ない・流せないときは端末の読み上げ */
+let enVoice = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang)), all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    const pref = [/Samantha/i, /Google US English/i, /Aria|Jenny|Ava|Allison|Zoe/i, /Enhanced|Premium|Natural|Neural/i];
+    for (const r of pref) { const v = vs.find(x => r.test(x.name)) || all.find(x => r.test(x.name)); if (v) return enVoice = v; }
+    enVoice = vs.find(v => v.localService) || vs[0] || all[0] || null;
+  } catch (e) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+function tts(lines, rate) {
+  try {
+    const S = speechSynthesis; if (S.speaking || S.pending) S.cancel();
+    if (!enVoice) pickVoice();
+    setTimeout(() => { for (const t of lines) { const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; if (enVoice) u.voice = enVoice; u.rate = rate; S.speak(u); } }, 60);
+  } catch (e) {}
+}
+function speak(t) { tts([t], .9); }
+let player = null;
+function stopAudio() { try { if (player) { player.pause(); player = null; } if (speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} }
+function playListen(q, slow, btn) {
+  stopAudio();
+  const fallback = () => tts(q.audio.split("\n").map(l => l.replace(/^[A-Z][A-Za-z.]*(?: [A-Z][a-z]+)?:\s*/, "")).filter(Boolean), slow ? .65 : .9);
+  if (!q.aud) return fallback();
+  const a = new Audio("audio/" + q.aud); player = a;
+  a.preservesPitch = true; a.playbackRate = slow ? .75 : 1;
+  if (btn) { btn.classList.add("on"); a.onended = a.onpause = () => btn.classList.remove("on"); }
+  const p = a.play(); if (p && p.catch) p.catch(() => { if (player === a) { player = null; fallback(); } });
+}
 const byId = {};
 const isSoc = s => s === "社会";
 const gOf = s => isSoc(s) ? rec.field : rec.grade;
@@ -382,7 +411,7 @@ const ansText = q => q.t === "order" ? q.a.join(q.sep) : q.a + (q.t === "num" &&
 
 /* ===== 画面 ===== */
 function setTab(t) { document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.go === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); }
-function go(v, o) { view = v; st = o || {}; render(); window.scrollTo(0, 0); }
+function go(v, o) { stopAudio(); view = v; st = o || {}; render(); window.scrollTo(0, 0); }
 function render() {
   if (!D) { app.innerHTML = '<div class="wrap sec"><p>読みこみ中…</p></div>'; return; }
   const n = dueCount(), b = $("#revN"); b.hidden = !n; b.textContent = n;
@@ -600,7 +629,7 @@ function quiz() {
   if (st.i >= st.list.length) return result();
   const q = st.list[st.i], ord = st.order[st.i], done = st.res != null;
   let body = "";
-  if (q.t === "mc" || q.t === "listen") body = `${q.t === "listen" ? `<div class="listen"><button class="pill yel play" id="play">▶ 音声を聞く</button><button class="pill soft" id="slow">ゆっくり</button>${"speechSynthesis" in window ? "" : '<span class="note">この端末では読み上げが使えません</span>'}</div>` : ""}<div class="choices">${ord.map((c, k) => {
+  if (q.t === "mc" || q.t === "listen") body = `${q.t === "listen" ? `<div class="listen"><button class="pill yel play" id="play">▶ 音声を聞く</button><button class="pill soft" id="slow">ゆっくり</button>${q.aud || "speechSynthesis" in window ? "" : '<span class="note">この端末では音声が使えません</span>'}</div>` : ""}<div class="choices">${ord.map((c, k) => {
       const cls = !done ? "" : c === q.a ? "ok" : c === st.res.v ? "ng" : "";
       return `<button class="ch ${cls}" data-c="${k}" ${done ? "disabled" : ""}><span class="k">${"アイウエ"[k]}</span><span>${esc(c)}</span></button>`; }).join("")}</div>`;
   if (q.t === "num") body = `<form class="numin" id="numf"><input id="numv" inputmode="decimal" autocomplete="off" aria-label="答え" value="${esc(st.inp)}" ${done ? "disabled" : ""} placeholder="答えを入力">${q.unit ? `<span class="u">${esc(q.unit)}</span>` : ""}
@@ -633,12 +662,11 @@ function quiz() {
     }
   } else {
     if ($("#sayB")) $("#sayB").onclick = () => speak(q.voc.w);
-    $("#next").onclick = () => { st.i++; st.res = null; st.picked = []; st.inp = ""; render(); window.scrollTo(0, 0); };
+    $("#next").onclick = () => { stopAudio(); st.i++; st.res = null; st.picked = []; st.inp = ""; render(); window.scrollTo(0, 0); };
     if (aiReady) $("#askAI").onclick = () => go("ai", { seed: `この問題がよくわかりません。\n${q.p ? "本文：" + q.p + "\n" : ""}問題：${q.q}\n${q.t === "mc" ? "選択肢：" + ord.join("／") + "\n" : ""}正解：${ansText(q)}\n私の答え：${st.res.v}` });
   }
   if (q.t === "listen") {
-    const say = rate => { try { speechSynthesis.cancel(); for (const line of q.audio.split("\n")) { const u = new SpeechSynthesisUtterance(line.replace(/^[A-Z][a-z]*:\s*/, "")); u.lang = "en-US"; u.rate = rate; speechSynthesis.speak(u); } } catch (e) {} };
-    if ($("#play")) { $("#play").onclick = () => say(.9); $("#slow").onclick = () => say(.65); }
+    if ($("#play")) { $("#play").onclick = e => playListen(q, false, e.currentTarget); $("#slow").onclick = e => playListen(q, true, e.currentTarget); }
   }
   if (done && !q.voc && !efLoaded[q.s]) ensureEf(q.s).then(() => { if (view === "quiz" && st.list[st.i] === q) render(); });
   if (q.t === "num" && !done) setTimeout(() => { const i = $("#numv"); if (i && matchMedia("(pointer:fine)").matches) i.focus(); }, 0);

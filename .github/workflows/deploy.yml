@@ -21,6 +21,18 @@ jobs:
         run: |
           python3 qtool.py validate questions.json
           python3 qtool.py wvalidate words.json
+      - name: 音声のキャッシュ（モデルと、前に作った音声）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.kokoro
+            audio
+          key: audio-${{ hashFiles('questions.json', 'tools/make_audio.py') }}
+          restore-keys: audio-
+      - name: リスニングの音声を作る（新しい問題の分だけ）
+        run: |
+          pip install kokoro-onnx==0.6.1 soundfile
+          python3 tools/make_audio.py questions.json audio
       - name: 公開用サイトを作る（教科ごとに分けたデータ）
         run: python3 qtool.py build _site
       - name: 自動テスト（主な操作）

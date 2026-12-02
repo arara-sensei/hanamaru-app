@@ -243,14 +243,19 @@ def build(out):
     meta["wver"] = w.get("version", "")
     J = lambda o, p: open(p, "w", encoding="utf-8").write(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
     J(meta, out + "/data/meta.json")
+    aud = {}
+    if os.path.exists("audio/index.json"):  # リスニングの音声（tools/make_audio.py で作る）
+        os.makedirs(out + "/audio", exist_ok=True)
+        for i, fn in load("audio/index.json").items():
+            if os.path.exists("audio/" + fn): shutil.copy("audio/" + fn, out + "/audio/" + fn); aud[i] = fn
     for s, code in SF.items():
-        qs = [{k: v for k, v in q.items() if k not in ("ef", "rv", "src")} for q in d["questions"] if q["s"] == s]
+        qs = [dict({k: v for k, v in q.items() if k not in ("ef", "rv", "src")}, **({"aud": aud[q["id"]]} if q["id"] in aud else {})) for q in d["questions"] if q["s"] == s]
         J(qs, f"{out}/data/q_{code}.json")
         J({q["id"]: q["ef"] for q in d["questions"] if q["s"] == s and q.get("ef")}, f"{out}/data/ef_{code}.json")
     J(w, out + "/data/words.json")
     J(d.get("notes", []), out + "/data/notes.json")
     sizes = {f: os.path.getsize(out + "/data/" + f) for f in sorted(os.listdir(out + "/data"))}
-    print("build OK", {k: f"{v // 1024}KB" for k, v in sizes.items()})
+    print("build OK", {k: f"{v // 1024}KB" for k, v in sizes.items()}, f"音声 {len(aud)}本")
 
 
 if __name__ == "__main__":
