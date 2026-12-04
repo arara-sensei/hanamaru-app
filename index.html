@@ -399,9 +399,14 @@ const ctaBox = (title, text, topic) => `<div class="cta"><img src="owl-face-96.p
 
 /* ===== 答えの判定 ===== */
 const norm = s => String(s).normalize("NFKC").replace(/[−ー‐–—]/g, "-").replace(/\s+/g, "").replace(/^[a-zA-Z]=/, "").toLowerCase();
+const UNIT_ALIAS = { "°": ["度"], "℃": ["度", "°", "度c"], "%": ["パーセント"], "cm²": ["cm^2", "平方センチメートル"], "m²": ["m^2", "平方メートル"], "cm³": ["cm^3", "立方センチメートル"], "cm": ["センチ", "センチメートル"], "m": ["メートル"], "km": ["キロメートル"], "g": ["グラム"], "kg": ["キログラム"], "mL": ["ミリリットル", "ml"], "L": ["リットル"], "秒": ["s"], "円": ["¥"] };
 function numVal(s) { const m = s.match(/^(-?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/); return m ? (m[2] ? +m[1] / +m[2] : +m[1]) : null; }
 function judgeNum(q, input) {
-  let v = norm(input); if (q.unit) v = v.replace(norm(q.unit), "");
+  let v = norm(input);
+  if (q.unit) { // 単位を書いても正解にする（「度」「cm^2」などの書き方も）
+    const u = norm(q.unit), al = [u].concat(UNIT_ALIAS[q.unit] || []).map(norm).sort((a, b) => b.length - a.length);
+    for (const a of al) if (a && v.endsWith(a) && v.length > a.length) { v = v.slice(0, -a.length); break; }
+  }
   const answers = [q.a].concat(q.alt || []).map(norm);
   if (answers.includes(v)) return true;
   if (v.includes("/") && !answers.some(a => a.includes("/") && numVal(a) === numVal(v))) return false; // 分数は約分した形のみ
