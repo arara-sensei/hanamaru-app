@@ -1,6 +1,6 @@
 // はなまる先生 学習アプリ：オフライン対応
 // 画面はキャッシュを先に使って裏で更新。問題データは通信を先に使い、つながらないときだけキャッシュ。
-const VER = "hnm-v7";
+const VER = "hnm-v8";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./owl.webp", "./owl-96.webp", "./owl-face-96.png", "./owl-face.png",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

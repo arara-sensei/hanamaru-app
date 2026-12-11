@@ -65,7 +65,7 @@ function pick() {
   c = c.slice(0, 30); marks = {};
   $("#list").innerHTML = c.map(q => {
     const ans = q.t === "order" ? q.a.join(q.sep) : q.a + (q.unit ? " " + q.unit : "");
-    return `<div class="q" id="q_${q.id}"><div class="meta">ID ${q.id}｜${esc(q.s)}・${q.g ? "中" + q.g : "受験対策"}・${esc(q.u)}｜${LV[q.lv]}｜${q.t}${q.d ? "｜追加 " + q.d : ""}</div>
+    return `<div class="q" id="q_${q.id}"><div class="meta">ID ${q.id}｜${esc(q.s)}・${q.g ? (q.g >= 5 ? "小" : "中") + q.g : "受験対策"}・${esc(q.u)}｜${LV[q.lv]}｜${q.t}${q.d ? "｜追加 " + q.d : ""}</div>
       ${q.p ? `<div class="passage">${esc(q.p)}</div>` : ""}${q.fig || ""}${q.audio ? `<div class="passage">🔊 ${esc(q.audio)}</div>` : ""}
       <div class="qt">${esc(q.q)}</div>
       <div class="ans">正解：${esc(ans)}${q.alt ? "（ほか " + esc(q.alt.join("・")) + "）" : ""}</div>

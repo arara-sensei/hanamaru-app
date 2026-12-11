@@ -366,8 +366,13 @@ function playListen(q, slow, btn) {
 }
 const byId = {};
 const isSoc = s => s === "社会";
-const gOf = s => isSoc(s) ? rec.field : rec.grade;
-const gl = (s, g) => g === 0 ? "受験対策" : isSoc(s) ? D.fieldsLabel["社会"][String(g)] : "中" + g;
+// 学年：1〜3＝中1〜中3、5・6＝小5・小6（0は受験対策）
+const gName = n => (n >= 5 ? "小" : "中") + n;
+const hasG = (s, g) => D.units[s][String(g)] && qs(s, g).length > 0;
+const GRADES = () => [5, 6, 1, 2, 3].filter(n => n < 5 || D.questions.some(q => q.g === n)); // 小学校は問題が入ってから出す
+const gOf = s => isSoc(s) ? rec.field : D.units[s][String(rec.grade)] ? rec.grade : 1;
+const gl = (s, g) => g === 0 ? "受験対策" : isSoc(s) ? D.fieldsLabel["社会"][String(g)] : gName(g);
+const SN = (s, g) => s === "数学" && g >= 5 ? "算数" : s; // 小学校の数学は「算数」と表示
 const qs = (s, g, u) => D.questions.filter(q => q.s === s && q.g === g && (!u || q.u === u));
 function stat(list) {
   let t = 0, c = 0, seen = 0;
@@ -432,15 +437,16 @@ function ring(r) {
 
 function home() {
   const g = rec.grade, w = weakUnits();
-  const pool = D.questions.filter(q => q.g === g || q.g === 0);
+  const el = g >= 5, mine = D.questions.filter(q => el ? q.g === g : q.g === g || q.g === 0);
+  const pool = mine.length ? mine : D.questions;
   const newest = pool.reduce((m, q) => q.d > m ? q.d : m, "");
   const fresh = pool.filter(q => q.d === newest);
   const tq = fresh[Math.floor(today0() / DAY) % fresh.length];
   const back = Object.keys(rec.ans).length > 0, sk = streak(), tn = todayN();
   const L = rec.last && D.units[rec.last.s] && qs(rec.last.s, rec.last.g, rec.last.u).length ? rec.last : null;
   const grades = `<div class="grades" role="group" aria-label="学年">
-        ${[1, 2, 3].map(n => `<button class="chip" data-grade="${n}" aria-pressed="${n === g}">中${n}</button>`).join("")}
-        <span class="soonline">小学生・高校生向けは近日公開</span></div>`;
+        ${GRADES().map(n => `<button class="chip" data-grade="${n}" aria-pressed="${n === g}">${gName(n)}</button>`).join("")}
+        <span class="soonline">${GRADES().includes(5) ? "高校生向けは近日公開" : "小学生・高校生向けは近日公開"}</span></div>`;
   const hero = back ? `<section class="mini"><div class="wrap"><img src="owl-face-96.png" alt="">
       <div class="hi"><b>${tn >= GOAL ? "今日の目標クリア、はなまる！" : sk ? `連続${sk}日目。今日もいこう！` : "おかえり！ 今日もいこう"}</b>
       <span>今日 ${Math.min(tn, 999)} / ${GOAL}問${sk ? `・連続 ${sk}日` : ""}・はなまる ${hanamaru()}個</span>
@@ -454,20 +460,20 @@ function home() {
   </div></section>`;
   const dc = dueCount();
   const subs = `<div class="wrap"><div class="subs">
-    ${SUBJ.map(s => { const x = stat(isSoc(s) ? D.questions.filter(q => q.s === s && q.g > 0) : qs(s, g)); return `<button class="sub" data-sub="${s}">
+    ${SUBJ.filter(s => el ? !isSoc(s) && hasG(s, g) : true).map(s => { const x = stat(isSoc(s) ? D.questions.filter(q => q.s === s && q.g > 0 && q.g < 5) : qs(s, g)); return `<button class="sub" data-sub="${s}">
       <svg viewBox="0 0 68 68" fill="none" stroke-linecap="round" stroke-linejoin="round">${ring(x.seen / Math.max(x.n, 1))}<g style="stroke:var(--${s});color:var(--${s})" transform="translate(9 9) scale(.74)">${ICON[s]}</g></svg>
-      <b>${s}</b><span>${isSoc(s) ? "全分野" : "中" + g}・${x.seen}/${x.n}問</span></button>`; }).join("")}
+      <b>${SN(s, g)}</b><span>${isSoc(s) ? "全分野" : gName(g)}・${x.seen}/${x.n}問</span></button>`; }).join("")}
   </div></div>`;
   const yt = CONFIG.youtube ? `<a class="pill soft" href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener">▶ 解説のYouTube</a>` : "";
-  const todayLine = `${esc(tq.s)}／${esc(gl(tq.s, tq.g))}${tq.g ? "・" + esc(tq.u) : ""}`;
+  const todayLine = `${esc(SN(tq.s, tq.g))}／${esc(gl(tq.s, tq.g))}${tq.g ? "・" + esc(tq.u) : ""}`;
   let todo;
   if (dc) todo = { h: `はなまる復習 ${dc}問`, p: "前にまちがえた問題を、もう一度。3回正解したら卒業だよ。", b: "復習する", id: "todoRev" };
-  else if (L) todo = { h: `続きから：${L.s}・${L.u}`, p: `${gl(L.s, L.g)}・${stat(qs(L.s, L.g, L.u)).seen}/${qs(L.s, L.g, L.u).length}問を解いたよ。`, b: "続きを解く", id: "contBtn" };
+  else if (L) todo = { h: `続きから：${SN(L.s, L.g)}・${L.u}`, p: `${gl(L.s, L.g)}・${stat(qs(L.s, L.g, L.u)).seen}/${qs(L.s, L.g, L.u).length}問を解いたよ。`, b: "続きを解く", id: "contBtn" };
   else todo = { h: "今日の1問", p: todayLine, b: "解いてみる", id: "todayBtn" };
   app.innerHTML = back ? `${hero}
   <div class="wrap" style="padding-top:12px"><div class="card today"><span class="note">今日やること</span><div class="big2">${esc(todo.h)}</div><p>${esc(todo.p)}</p>
     <div class="act"><button class="pill yel" id="${todo.id}" style="min-height:50px;font-size:16px">${todo.b}</button></div>
-    <div class="minis">${todo.id !== "todayBtn" ? `<button class="pill soft" id="todayBtn">今日の1問</button>` : ""}${todo.id !== "contBtn" && L ? `<button class="pill soft" id="contBtn">続きから</button>` : ""}<button class="pill soft" data-go="vocab">暗記カード</button><button class="pill soft" data-go="exam">受験対策</button>${yt}</div></div></div>
+    <div class="minis">${todo.id !== "todayBtn" ? `<button class="pill soft" id="todayBtn">今日の1問</button>` : ""}${todo.id !== "contBtn" && L ? `<button class="pill soft" id="contBtn">続きから</button>` : ""}<button class="pill soft" data-go="vocab">暗記カード</button>${el ? "" : `<button class="pill soft" data-go="exam">受験対策</button>`}${yt}</div></div></div>
   <div class="wrap" style="padding-top:14px">${treeCard()}</div>
   ${subs}
   ${w.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><div class="card"><h3>キミの苦手</h3><p>正答率60%未満の単元が${w.length}つあるよ。</p><ul style="margin:0;padding-left:20px">${w.slice(0, 3).map(x => `<li>${esc(x.s)}・${esc(x.u)}（${pct(x.rate)}）</li>`).join("")}</ul><div class="act"><button class="pill soft" data-go="record">記録を見る</button></div></div></div></section>` : ""}`
@@ -475,7 +481,7 @@ function home() {
   <section class="band sec"><div class="wrap"><div class="cards">
     <div class="card"><h3>今日の1問</h3><p>${todayLine}</p><div class="act"><button class="pill yel" id="todayBtn" style="min-height:48px;font-size:16px">解いてみる</button></div></div>
     <div class="card"><h3>暗記カード</h3><p>英単語・古文単語・漢字・公式・理科と社会の用語。カードでおぼえて、4択でたしかめよう。</p><div class="act"><button class="pill soft" data-go="vocab">単語帳を開く</button></div></div>
-    <div class="card"><h3>高校受験対策演習</h3><p>5教科ミックスの10問。中1〜中3がまざった、入試レベルの問題だよ。</p><div class="act"><button class="pill soft" data-go="exam">受験対策を始める</button></div></div>
+    ${el ? "" : `<div class="card"><h3>高校受験対策演習</h3><p>5教科ミックスの10問。中1〜中3がまざった、入試レベルの問題だよ。</p><div class="act"><button class="pill soft" data-go="exam">受験対策を始める</button></div></div>`}
     <div class="card"><div class="yt"><div class="play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z" fill="#fff"/></svg></div>
       <div><h3>解説のYouTubeはこちら</h3><p>単元ごとの解説動画を、ふやしていきます。</p></div></div><div class="act">${yt}</div></div>
   </div></div></section>`;
@@ -483,13 +489,13 @@ function home() {
   app.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.grade; save(); render(); });
   app.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => go("subject", { s: b.dataset.sub }));
   $("#todayBtn").onclick = () => startQuiz({ list: [tq], title: "今日の1問" });
-  if (L && $("#contBtn")) $("#contBtn").onclick = () => startQuiz({ list: pick(qs(L.s, L.g, L.u), SESSION), title: `${L.s}・${L.u}`, s: L.s, g: L.g, u: L.u });
+  if (L && $("#contBtn")) $("#contBtn").onclick = () => startQuiz({ list: pick(qs(L.s, L.g, L.u), SESSION), title: `${SN(L.s, L.g)}・${L.u}`, s: L.s, g: L.g, u: L.u });
 }
 
 function onboard() {
   app.innerHTML = `<section class="onb"><div class="wrap"><img src="owl-face-96.png" alt="">
     <h1>はじめまして！</h1><p>はなまる先生の学習アプリへようこそ。キミは何年生？</p>
-    <div class="grades" role="group" aria-label="学年" style="margin-top:20px">${[1, 2, 3].map(n => `<button class="chip" data-og="${n}">中${n}</button>`).join("")}</div>
+    <div class="grades" role="group" aria-label="学年" style="margin-top:20px">${GRADES().map(n => `<button class="chip" data-og="${n}">${gName(n)}</button>`).join("")}</div>
     <p class="note" style="margin-top:18px">あとからホームでいつでも変えられるよ。</p></div></section>`;
   app.querySelectorAll("[data-og]").forEach(b => b.onclick = () => { rec.grade = +b.dataset.og; rec.onb = 1; save(); render(); });
 }
@@ -500,12 +506,12 @@ function note() {
   if (!st.read) { st.read = 1; queueMsgs.push(...questTick(c => { c.note++; }).msgs); save(); setTimeout(flushToasts, 300); }
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>${esc(u)}の要点</h1><div class="grow"></div><button class="pill soft" id="nback">← もどる</button></div>
-    <p style="color:var(--brown);margin-top:0">${esc(s)}／${esc(gl(s, g))}。問題を解く前に、ここをおさえよう。</p>
+    <p style="color:var(--brown);margin-top:0">${esc(SN(s, g))}／${esc(gl(s, g))}。問題を解く前に、ここをおさえよう。</p>
     <div class="qbox"><div class="efig" style="max-width:560px;margin:0 auto 14px" role="img" aria-label="${esc(u + "の要点：" + n.pts.join("。"))}"><b>板書</b>${n.svg}</div>
       <ul class="note-pts">${n.pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
       <div class="row"><button class="pill yel" id="ngo" style="min-height:50px;font-size:16px">この単元の問題を解く</button>${CONFIG.youtube ? `<a class="pill soft" href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener">▶ 解説のYouTube</a>` : ""}</div></div></div>`;
   $("#nback").onclick = () => go("subject", { s });
-  $("#ngo").onclick = () => { const l = byLv(qs(s, g, u)); startQuiz({ list: pick(l.length ? l : qs(s, g, u), SESSION), title: `${s}・${u}`, s, g, u }); };
+  $("#ngo").onclick = () => { const l = byLv(qs(s, g, u)); startQuiz({ list: pick(l.length ? l : qs(s, g, u), SESSION), title: `${SN(s, g)}・${u}`, s, g, u }); };
 }
 
 function range() {
@@ -513,23 +519,23 @@ function range() {
   const units = D.units[s][String(g)].filter(u => qs(s, g, u).length);
   app.innerHTML = `<div class="wrap">
     <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>テスト範囲をえらぶ</h1><div class="grow"></div><button class="pill soft" id="rback">← もどる</button></div>
-    <p style="color:var(--ink2);margin-top:0">${esc(s)}／${esc(gl(s, g))}。定期テストに出る単元にチェックして、まとめて解こう。</p>
+    <p style="color:var(--ink2);margin-top:0">${esc(SN(s, g))}／${esc(gl(s, g))}。${g >= 5 ? "テスト" : "定期テスト"}に出る単元にチェックして、まとめて解こう。</p>
     <div class="rangel">${units.map(u => `<label><input type="checkbox" value="${esc(u)}">${esc(u)}<small>${qs(s, g, u).length}問</small></label>`).join("")}</div>
     <div class="row"><button class="pill yel" id="rgo" style="min-height:50px;font-size:16px" disabled>えらんだ範囲で20問</button></div></div>`;
   const boxes = [...app.querySelectorAll(".rangel input")];
   app.querySelector(".rangel").onchange = () => { $("#rgo").disabled = !boxes.some(b => b.checked); };
   $("#rback").onclick = () => go("subject", { s });
-  $("#rgo").onclick = () => { const us = boxes.filter(b => b.checked).map(b => b.value); startQuiz({ list: pick(byLv(D.questions.filter(q => q.s === s && q.g === g && us.includes(q.u))), 20), title: `${s} テスト範囲（${us.length}単元）`, from: "home" }); };
+  $("#rgo").onclick = () => { const us = boxes.filter(b => b.checked).map(b => b.value); startQuiz({ list: pick(byLv(D.questions.filter(q => q.s === s && q.g === g && us.includes(q.u))), 20), title: `${SN(s, g)} テスト範囲（${us.length}単元）`, from: "home" }); };
 }
 
 const noteOf = (s, g, u) => NOTES && NOTES.find(n => n.s === s && n.g === g && n.u === u);
 function subject() {
   if (NOTES === null) loadNotes().then(() => { if (view === "subject") render(); });
-  const s = st.s, g = gOf(s), keys = Object.keys(D.units[s]).map(Number);
+  const s = st.s, g = gOf(s), keys = Object.keys(D.units[s]).map(Number).filter(n => n < 5 || hasG(s, n)).sort((a, b) => (a >= 5 ? a - 10 : a) - (b >= 5 ? b - 10 : b));
   const units = D.units[s][String(g)].filter(u => qs(s, g, u).length);
   const hidden = D.units[s][String(g)].length - units.length;
   app.innerHTML = `<div class="wrap">
-    <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>${esc(s)}</h1><div class="grow"></div><button class="pill soft" data-go="home">← ホーム</button></div>
+    <div class="subhead"><span class="dot" style="background:var(--${s})"></span><h1>${esc(SN(s, g))}</h1><div class="grow"></div><button class="pill soft" data-go="home">← ホーム</button></div>
     <div class="grades" role="group" aria-label="${isSoc(s) ? "分野" : "学年"}" style="margin:0 0 16px">${keys.map(n => `<button class="chip" data-g="${n}" aria-pressed="${n === g}">${esc(gl(s, n))}</button>`).join("")}</div>
     ${lvChips([1, 2, 3])}
     <ul class="units">${units.map(u => {
@@ -545,7 +551,7 @@ function subject() {
   app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => go("note", { s, g, u: b.dataset.note }));
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { if (isSoc(s)) rec.field = +b.dataset.g; else rec.grade = +b.dataset.g; save(); render(); });
   bindLv();
-  app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const l = byLv(qs(s, g, b.dataset.u)); startQuiz({ list: pick(l.length ? l : qs(s, g, b.dataset.u), SESSION), title: `${s}・${b.dataset.u}${rec.lv ? "（" + LVN[rec.lv] + "）" : ""}`, s, g, u: b.dataset.u }); });
+  app.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const l = byLv(qs(s, g, b.dataset.u)); startQuiz({ list: pick(l.length ? l : qs(s, g, b.dataset.u), SESSION), title: `${SN(s, g)}・${b.dataset.u}${rec.lv ? "（" + LVN[rec.lv] + "）" : ""}`, s, g, u: b.dataset.u }); });
 }
 
 /* ===== はなまるの木・今日のクエスト・単元の星 ===== */
@@ -870,7 +876,7 @@ function openReq(topic) {
   const sh = $("#sheet"), wantSubj = SUBJ.filter(s => topic && topic.includes(s));
   sh.innerHTML = `<div class="head"><img src="owl-face-96.png" alt=""><div><h2 id="mTitle">無料ZOOM相談を申し込む</h2><p style="margin:0;color:var(--ink2);font-size:14px">30分ほど、いまの勉強のようすや困っていることを先生に話せるよ。</p></div></div>
     <label class="f" for="rg">学年</label>
-    <select id="rg"><option value="">選んでね</option>${FORM_GRADES.map(x => `<option ${x === "中学" + rec.grade + "年生" ? "selected" : ""}>${x}</option>`).join("")}</select>
+    <select id="rg"><option value="">選んでね</option>${FORM_GRADES.map(x => `<option ${x === (rec.grade >= 5 ? "小学4〜6年生" : "中学" + rec.grade + "年生") ? "selected" : ""}>${x}</option>`).join("")}</select>
     <label class="f">相談したい教科</label>
     <div class="checks">${Object.entries(FORM_SUBJ).map(([k, v]) => `<label><input type="checkbox" name="subj" value="${esc(v)}" ${wantSubj.includes(k) ? "checked" : ""}>${esc(k)}</label>`).join("")}</div>
     <label class="f">いちばん困っていること</label>

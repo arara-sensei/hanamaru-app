@@ -154,8 +154,11 @@ def count(p):
     lvs = collections.Counter(q["lv"] for q in d["questions"])
     print("形式:", dict(kinds), "／難易度:", {LV[k]: v for k, v in sorted(lvs.items())}, f"／図つき: {sum(1 for q in d['questions'] if q.get('fig'))}")
     print(f"目標に足りない 単元×難易度: {len(short)} か所（あと {need}問）")
+    es = [x for x in short if int(x[2]) >= 5]
+    if es:  # 小学校（g=5・6）は1回の追加で約150問まで（README「1回の作業手順」）。中学と分けて見る
+        print(f"  うち小学校（小5・小6）: {len(es)} か所 ／ 中学: {len(short) - len(es)} か所")
     for n, s, g, u, lv in sorted(short)[:300]:
-        print(f"  {n:3d}問 {s} {g} {u} {LV[lv]}")
+        print(f"  {n:3d}問 {s} {'小' + g if int(g) >= 5 else g} {u} {LV[lv]}")
 
 
 # ===== 単語帳（words.json） =====
