@@ -721,15 +721,16 @@ function review() {
 
 function vocab() {
   if (!W) { app.innerHTML = '<div class="wrap sec"><p>単語帳を読みこみ中…</p></div>'; loadW(); return; }
-  const decks = Object.entries(W.decks);
+  const el = rec.grade >= 5; // 小学生には小学校のデッキ（el）だけ、中学生には中学のデッキだけを出す
+  const decks = Object.entries(W.decks).filter(([k, v]) => el ? v.el && W.words.some(x => x.deck === k) : !v.el);
   const one = ([k, v]) => {
       const ws = W.words.filter(x => x.deck === k), done = ws.filter(x => { const a = rec.ans["v_" + x.id]; return a && a.lv >= 3; }).length;
       return `<li><button class="deck" data-deck="${esc(k)}"><span class="nm">${esc(k)}<small>おぼえた ${done} / ${ws.length}${v.lang === "en" || v.lang === "kobun" ? "語" : "こ"}</small></span><span class="meter"><i style="width:${ws.length ? done / ws.length * 100 : 0}%;background:var(--yel)"></i></span></button></li>`;
   };
   app.innerHTML = `<section class="hero"><div class="wrap"><div class="txt"><span class="badge">暗記</span>
     <h1><span>覚えるものは、</span><span>カードで毎日コツコツ。</span></h1>
-    <p>英単語・古文単語・漢字・公式・用語。カードでおぼえて、4択でたしかめよう。まちがえたものは「はなまる復習」に出てくるよ。</p></div></div></section>
-    <div class="wrap" style="padding-bottom:20px">${SUBJ.map(sj => { const ds = decks.filter(([, v]) => (v.s || "英語") === sj); return ds.length ? `<div class="subhead" style="margin-top:18px"><span class="dot" style="background:var(--${sj})"></span><h2 style="margin:0;font-size:20px">${sj}</h2></div><ul class="units">${ds.map(one).join("")}</ul>` : ""; }).join("")}</div>`;
+    <p>${el ? "漢字や算数の用語" : "英単語・古文単語・漢字・公式・用語"}。カードでおぼえて、4択でたしかめよう。まちがえたものは「はなまる復習」に出てくるよ。</p></div></div></section>
+    <div class="wrap" style="padding-bottom:20px">${el && !decks.length ? `<p class="note" style="margin-top:18px">小学生向けのカード（漢字・算数の用語）は準備中です。もうすぐふえるよ。</p>` : ""}${SUBJ.map(sj => { const ds = decks.filter(([, v]) => (v.s || "英語") === sj); return ds.length ? `<div class="subhead" style="margin-top:18px"><span class="dot" style="background:var(--${sj})"></span><h2 style="margin:0;font-size:20px">${el && sj === "数学" ? "算数" : sj}</h2></div><ul class="units">${ds.map(one).join("")}</ul>` : ""; }).join("")}</div>`;
   app.querySelectorAll("[data-deck]").forEach(b => b.onclick = () => go("deck", { k: b.dataset.deck }));
 }
 function deck() {

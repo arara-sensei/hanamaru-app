@@ -221,7 +221,7 @@ def wdump(d, p):
 def wcount(p):
     d = load(p); c = collections.Counter(x["deck"] for x in d["words"])
     for k, v in d["decks"].items():
-        print(f"  {c[k]:4d} / {v['target']}語 {k}")
+        print(f"  {c[k]:4d} / {v['target']}語 {k}{'（小学校）' if v.get('el') else ''}")
 
 
 SF = {"数学": "math", "国語": "ja", "理科": "sci", "社会": "soc", "英語": "en"}
